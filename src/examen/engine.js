@@ -3,7 +3,7 @@
 import { QCM } from './data/qcm.js';
 import { ANNALES } from './data/annales.js';
 import { ANNALES_COACH } from './data/annales-coach.js';
-import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025 } from './data/annales-concours.js';
+import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025, CONCOURS_2024_OCT, CONCOURS_2024_FEB, CONCOURS_2024_APR, PRIMAIRE_2024, APTITUDE_2024 } from './data/annales-concours.js';
 import { PARTS, partById } from './data/parts.js';
 import { CONCEPTS_FR, DEFAULT_FR } from './data/concepts-fr.js';
 import { NOTIONS_FR, CONCEPT_OF } from './data/notions-fr.js';
@@ -39,6 +39,9 @@ const ANNALES_Q = ANNALES.map(({ p, t, ex, q, o, a, j }, i) => {
 const EDU = [
   ...[...CONCOURS_2025, ...CONCOURS_SERIE, ...CONCOURS_2025_EXTRA, ...PRIMAIRE_2025].map((x) => ({ ...x, contest: true })),
   ...APTITUDE_2025.map((x) => ({ ...x, contest: false })),
+  // Annales 2024 tirées des sujets : ajoutées en fin de liste pour garder stables les identifiants existants.
+  ...[...CONCOURS_2024_OCT, ...CONCOURS_2024_FEB, ...CONCOURS_2024_APR, ...PRIMAIRE_2024].map((x) => ({ ...x, contest: true })),
+  ...APTITUDE_2024.map((x) => ({ ...x, contest: false })),
 ];
 ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest }, i) => {
   const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);

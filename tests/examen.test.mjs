@@ -49,14 +49,17 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
 
 test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’annales séparés par année', () => {
   const con = QUESTIONS.filter((q) => q.contest);
-  assert.equal(con.length, 157);
+  assert.equal(con.length, 254);
   assert.equal(con.filter((q) => q.year === 2025).length, 95);
-  assert.equal(con.filter((q) => q.year === 2024).length, 62);
+  assert.equal(con.filter((q) => q.year === 2024).length, 159);
+  // Sujets 2024 : octobre (secondaire et primaire), février et avril ; aucun numéro en double dans une même session.
+  const n24 = con.filter((q) => q.year === 2024 && / · Q\d+/.test(q.exam)).map((q) => q.exam);
+  assert.equal(new Set(n24).size, n24.length);
   // Concours 2025, secondaire : Q61-Q120 au complet (60 questions).
   assert.equal(new Set(con.filter((q) => /^2025 · Q\d+$/.test(q.exam)).map((q) => q.exam)).size, 60);
   for (const q of con) {
     assert.ok(isAnnales(q) && q.part[0] === 'A' && q.lang === 'ar' && q.type === 'qcm', q.id);
-    assert.ok(/^\d{4}( · Q\d+( · ابتدائي)?)?$/.test(q.exam) && (!q.video || /^[\w-]{11}$/.test(q.video)), q.id);
+    assert.ok(/^\d{4}( · Q\d+( · (ابتدائي|فبراير|أبريل))?)?$/.test(q.exam) && (!q.video || /^[\w-]{11}$/.test(q.video)), q.id);
     assert.ok(q.coach.h.length === 2 && q.coach.k, q.id);
     assert.ok(!(q.answer in q.coach.w), 'feedback d’erreur sur la bonne réponse : ' + q.id);
     if (q.fixed) assert.ok(q.just.includes('تصحيح'), 'correction expliquée : ' + q.id);
