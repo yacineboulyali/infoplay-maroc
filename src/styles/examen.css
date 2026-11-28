@@ -906,3 +906,74 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
   .ex-toasts .ex-toast{animation-name:ex-rise}
   .ex-toasts .ex-toast.out{animation:ex-sink .45s forwards}
 }
+/* Leçon ciblée : points à retenir ; indice : fiche de notion (définition + caractéristiques) */
+.ex-keys{padding:12px 14px;border-radius:14px;background:var(--ex-card);border:1.5px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.ex-keys h3,.ex-notion h3{font-size:.95rem;margin:0 0 6px}
+.ex-keys ul,.ex-notion ul{margin:0;padding-inline-start:1.15em;display:grid;gap:6px}
+.ex-keys li,.ex-notion li{font-size:.92rem;line-height:1.45}
+.ex-keys li::marker{color:var(--c)}
+.ex-notion{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c,#2b3fc4) 8%,var(--ex-card));border-inline-start:4px solid var(--c,#2b3fc4);margin-bottom:10px}
+.ex-notion-def{font-size:.94rem;line-height:1.5;margin:0 0 8px}
+.ex-notion-k{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ex-mut);margin:0 0 4px}
+.ex-notion-card{margin:8px 0 0;font-size:.82rem;color:var(--ex-mut)}
+
+/* Barre de progression (haut) et zone du bouton Continuer (bas) plus compactes, mobile et ordinateur */
+.ex-ptop{padding:calc(4px + env(safe-area-inset-top,0px)) 0 4px;gap:8px}
+.ex-ptop .ex-x{width:30px;height:30px;font-size:1rem}
+.ex-ptop .ex-hearts,.ex-ptop .ex-chip,.ex-ptop .ex-combo{padding:2px 8px;font-size:.85rem}
+.ex-prog.big{height:6px}
+.ex-foot{padding:4px max(8px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.ex-foot .ex-btn{min-height:42px;padding:8px 16px;font-size:.95rem;border-radius:14px}
+.ex-player{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+@media (min-width:1024px){
+  .ex-ptop{padding:8px 0 6px;gap:12px}
+  .ex-ptop .ex-x{width:34px;height:34px;font-size:1.05rem}
+  .ex-prog.big{height:8px}
+  .ex-foot,[dir="rtl"] .ex-foot,.ex-app:has(.ex-player) .ex-foot{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .ex-foot .ex-btn{min-height:44px;padding:8px 24px;font-size:1rem;border-radius:14px;min-width:220px}
+  .ex-player{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+/* Bonne réponse affichée dans l'indice. */
+.ex-hans{margin:10px 0;padding:12px 14px;border-radius:14px;background:var(--ex-ok-bg);border-inline-start:4px solid var(--ex-ok)}
+.ex-hans-k{margin:0 0 6px;font-weight:800;color:var(--ex-ok);font-size:.9rem}
+.ex-hans-a{margin:0 0 6px;display:flex;gap:8px;align-items:flex-start;font-size:1rem}
+.ex-hans-a .ex-letter{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--ex-ok);color:#fff;font-weight:800;font-size:.85rem}
+.ex-hans-why{margin:0;font-size:.93rem;line-height:1.5}
+/* L'en-tête garde son menu entier : c'est le titre qui se raccourcit (bouton de thème ajouté). */
+@media (min-width:1024px){.ex-top .ex-tnav{flex:none;min-width:auto}.ex-top h1{flex:1 1 0}}
+/* Entre 1024 et 1279 px, le menu passe en icônes (libellé en infobulle et pour les lecteurs d'écran). */
+@media (min-width:1024px) and (max-width:1279px){.ex-top .ex-tnav-i{padding:8px 10px}.ex-top .ex-tnav-i span:not(.ex-nav-ico){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+.ex-top .ex-chips{flex-shrink:0}
+/* Petit téléphone : le titre tronqué (« E… ») cède la place à l'interrupteur de thème ; il reste lu par les lecteurs d'écran. */
+@media (max-width:479px){.ex-top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.ex-top .ex-chips{margin-inline-start:auto}}
+/* Niveau accessible mais pas encore à faire ni réussi : pâle, il reprend ses couleurs au survol. */
+.ex-lnode.pending{opacity:.5;filter:saturate(.35)}
+.ex-lnode.pending .ex-node-c{background:var(--ex-line);color:var(--ex-mut);box-shadow:none;animation:none}
+.ex-lnode.pending .ex-node-t small{color:var(--ex-mut)}
+.ex-lnode.pending:hover,.ex-lnode.pending:focus-visible{opacity:.85;filter:none}
+/* Notifications : cliquables, avec bouton de fermeture. */
+.ex-toast{pointer-events:auto;cursor:pointer}
+.ex-toast > div{flex:1;min-width:0}
+.ex-toast-x{flex:none;align-self:flex-start;width:30px;height:30px;margin:-4px -6px 0 0;border:0;border-radius:50%;background:transparent;color:var(--ex-mut);font-size:.95rem;font-weight:800;cursor:pointer;display:grid;place-items:center}
+.ex-toast-x:hover,.ex-toast-x:focus-visible{background:color-mix(in srgb,var(--ex-ink) 10%,transparent);color:var(--ex-ink)}
+/* Taille du texte, toujours présente dans la barre de progression. */
+.textsize-mini{flex:none;display:inline-flex;gap:2px;padding:2px;border-radius:999px;border:1px solid var(--ex-line,var(--line));background:var(--ex-card,var(--card))}
+.textsize-mini button{width:32px;height:28px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--ex-ink,var(--ink));font:inherit;font-weight:800;font-size:13px;line-height:1;cursor:pointer}
+.textsize-mini button[data-act=plus]{font-size:15px}
+.textsize-mini button:hover:not(:disabled){background:color-mix(in srgb,var(--ex-pri,var(--primary)) 14%,transparent)}
+.textsize-mini button:disabled{opacity:.35;cursor:not-allowed}
+/* Source d'une question d'annales : petite ligne grise sous la question. */
+.ex-src-exam{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:.78rem;color:var(--ex-mut);font-weight:600}
+.ex-src-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7;flex:none}
+/* Indice en paliers : indice 1 → indice 2 → bonne réponse. */
+.ex-hprog{display:block;height:6px;margin:4px 0 14px;background:var(--ex-line)}
+.ex-hprog i{background:var(--ex-pri,var(--primary));transition:width .3s}
+.ex-hsteps{display:grid;gap:12px}
+.ex-hstep{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ex-pri,var(--primary)) 7%,transparent);border:1px solid color-mix(in srgb,var(--ex-pri,var(--primary)) 22%,transparent)}
+.ex-hstep.new{animation:ex-hstep-in .32s ease-out}
+.ex-hstep .ex-sheet-lead{margin:6px 0 0}
+.ex-hstep-k{display:flex;align-items:center;gap:8px;margin:0;font-size:.78rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--ex-mut)}
+.ex-hstep-n{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ex-pri,var(--primary));color:#fff;font-size:.75rem;text-transform:none}
+.ex-hstep-try{margin:2px 0 0;font-size:.85rem;color:var(--ex-mut)}
+@keyframes ex-hstep-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ex-hstep.new{animation:none}}

@@ -19,6 +19,10 @@ import { computeGame, bestTime, fmtTime, BADGES } from './fx/game.js';
 import { gameHud } from './fx/popup.js';
 import { presentResult, makeChrono } from './fx/flow.js';
 import { installInteractions, revealIn } from './fx/interact.js';
+import { installTheme, themeButton, themePicker } from './utils/theme.js';
+import { installTextScale, textSizeControl } from './utils/textsize.js';
+installTheme();
+installTextScale();
 import { fsButton, suggestFullscreen, autoHideHeader } from './fx/fullscreen.js';
 import { PRO, PRO_ACTIVITIES, LEVELS, getLevel, collegeModule, levelActivities, COLLEGE_ACTIVITIES } from './data/index.js';
 import { PRO_POINTS } from './data/pro/index.js';
@@ -58,9 +62,12 @@ const trackHref = (t) => (t === 'pro' ? '#/pro' : t === 'examen' ? '#/examen' : 
 
 // ---------- Petits composants & utilitaires ----------
 function toast(msg) {
-  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  // Notification fermable : un toucher ou le ✕ la retire tout de suite.
+  const close = () => t.remove();
+  const t = h('div', { class: 'toast', role: 'status', onclick: close, title: 'Toucher pour fermer' }, h('span', null, msg),
+    h('button', { type: 'button', class: 'toast-x', 'aria-label': 'Fermer la notification', onclick: (e) => { e.stopPropagation(); close(); } }, '✕'));
   document.body.append(t);
-  setTimeout(() => t.remove(), 3200);
+  setTimeout(close, 3200);
 }
 
 function confirmBox(message, ok = 'Continuer', danger = false) {
@@ -130,6 +137,7 @@ function header(prof) {
       ),
       h('div', { class: 'top-tools' },
         soundButton(prof),
+        themeButton(),
         prof ? h('button', { type: 'button', class: 'switch-user', title: `Connecté : ${prof.displayName}`, onclick: () => { store.logout(); go('#/profils'); } }, semanticIcon('', { kind: 'user' }), h('span', { class: 'switch-label' }, 'Changer l’utilisateur')) : null,
         fsButton('fs-btn'))
     )
@@ -974,8 +982,10 @@ function dataScreen() {
     h('label', { class: 'f' }, 'Classe ', cl = h('input', { type: 'text', maxlength: '12', value: p.className })),
     h('button', { class: 'btn small', type: 'submit' }, 'Enregistrer')
     ),
+    themePicker(),
+    textSizeControl(),
     h('h3', { style: 'margin-top:1rem' }, 'Confort de lecture'),
-    ...[['reducedMotion', 'Réduire les animations'], ['largeText', 'Texte plus grand'], ['highContrast', 'Contraste renforcé']].map(([k, l]) =>
+    ...[['reducedMotion', 'Réduire les animations'], ['highContrast', 'Contraste renforcé']].map(([k, l]) =>
       h('label', { class: 'sw' },
         h('input', {
           type: 'checkbox',

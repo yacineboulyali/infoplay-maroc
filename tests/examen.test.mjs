@@ -31,7 +31,7 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
     assert.equal(q.lang, q.part[0] === 'A' ? 'ar' : 'fr', q.id);
   }
   // Les 46 QCM retenus de 2025 (Q21-Q70 sauf Q50, Q55, Q57, Q61), chacun une seule fois.
-  const q25 = ann.filter((q) => /^2025 · Q\d+$/.test(q.exam)).map((q) => +q.exam.split('Q')[1]);
+  const q25 = ann.filter((q) => !q.contest && /^2025 · Q\d+$/.test(q.exam)).map((q) => +q.exam.split('Q')[1]);
   assert.equal(new Set(q25).size, q25.length);
   assert.equal(q25.length, 46);
   const st = createExamStore(memory(), 'ann');
@@ -43,6 +43,32 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
   }
   // L'examen blanc garde le format de l'épreuve : QCM uniquement.
   assert.ok(blancSet().every((q) => q.type === 'qcm'));
+});
+
+test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’annales séparés par année', () => {
+  const con = QUESTIONS.filter((q) => q.contest);
+  assert.equal(con.length, 126);
+  assert.equal(con.filter((q) => q.year === 2025).length, 64);
+  assert.equal(con.filter((q) => q.year === 2024).length, 62);
+  for (const q of con) {
+    assert.ok(isAnnales(q) && q.part[0] === 'A' && q.lang === 'ar' && q.type === 'qcm', q.id);
+    assert.ok(/^\d{4}( · Q\d+)?$/.test(q.exam) && /^[\w-]{11}$/.test(q.video), q.id);
+    assert.ok(q.coach.h.length === 2 && q.coach.k, q.id);
+    assert.ok(!(q.answer in q.coach.w), 'feedback d’erreur sur la bonne réponse : ' + q.id);
+    if (q.fixed) assert.ok(q.just.includes('تصحيح'), 'correction expliquée : ' + q.id);
+  }
+  // Q61-Q120 du concours 2025 : chaque numéro une seule fois.
+  const n25 = con.filter((q) => / · Q\d+$/.test(q.exam) && q.year === 2025).map((q) => q.exam);
+  assert.equal(new Set(n25).size, n25.length);
+  const st = createExamStore(memory(), 'years');
+  for (const p of PARTS) {
+    const lv = levelsOf(p.id); const a0 = annalesStart(p.id);
+    if (a0 < 0) continue;
+    const years = lv.slice(a0).map((l) => l[0].year);
+    lv.slice(a0).forEach((l) => assert.equal(new Set(l.map((q) => q.year)).size, 1, `${p.id} : niveau qui mélange deux années`));
+    assert.deepEqual(years, [...years].sort((a, b) => b - a), p.id + ' : années de la plus récente à la plus ancienne');
+    lv.forEach((_, k) => { if (k >= a0 && (k === a0 || years[k - a0 - 1] !== years[k - a0])) assert.ok(st.isLevelNext(p.id, k), `${p.id} : début d’année ${k} conseillé`); });
+  }
 });
 
 test('examen : 15 parties, chacune avec leçon, mini-défis valides et niveaux', () => {
@@ -85,9 +111,11 @@ test('examen : XP, combo, révision, niveaux et badges', () => {
   assert.deepEqual(st.state.review, [QUESTIONS[1].id]);
   st.answer(QUESTIONS[1], { ok: true, attempt: 1, combo: 1, review: true });
   assert.deepEqual(st.state.review, []);
-  assert.equal(st.isLevelOpen('D1', 1), false);
+  assert.equal(st.isLevelOpen('D1', 1), true); // tous les niveaux sont accessibles
+  assert.equal(st.isLevelNext('D1', 1), false);
   assert.equal(st.levelDone('D1', 0, { firstTry: 8, total: 8, hints: 0, mistakes: 0 }), 3);
-  assert.equal(st.isLevelOpen('D1', 1), true);
+  assert.equal(st.isLevelNext('D1', 1), true);
+  assert.equal(st.isLevelNext('D1', 0), false);
   assert.ok(st.state.badges['first-level'] && st.state.badges.perfect);
   assert.ok(st.state.notifs.length > 0);
   assert.equal(HEARTS, 5);
@@ -255,7 +283,9 @@ test('progression : dans chaque partie, la difficulté croît du niveau 1 au der
   const mean = (qs) => qs.reduce((a, q) => a + difficultyOf(q), 0) / qs.length;
   for (const p of PARTS) {
     const lv = levelsOf(p.id);
-    for (const track of [lv.filter((qs) => !isAnnales(qs[0])), lv.filter((qs) => isAnnales(qs[0]))]) {
+    // Banque d’entraînement, puis annales année par année.
+    const years = [...new Set(lv.filter((qs) => isAnnales(qs[0])).map((qs) => qs[0].year))];
+    for (const track of [lv.filter((qs) => !isAnnales(qs[0])), ...years.map((y) => lv.filter((qs) => isAnnales(qs[0]) && qs[0].year === y))]) {
       for (let k = 1; k < track.length; k++) assert.ok(mean(track[k]) >= mean(track[k - 1]), `${p.id} : niveau ${k + 1} plus facile que le niveau ${k}`);
     }
   }
@@ -269,4 +299,17 @@ test('propositions : dans la banque d’entraînement, la bonne réponse ne se d
     const avg = others.reduce((a, o) => a + o.length, 0) / others.length;
     assert.ok(!(good.length >= 2 * avg && good.length > Math.max(...others.map((o) => o.length)) * 1.4), 'propositions trop faciles : ' + q.id);
   }
+});
+
+test('Didactique D1-D4 : chaque question renvoie à une fiche de notion traduite et à une carte de la leçon ciblée', async () => {
+  const { questionsOf, hintFor } = await import('../src/examen/engine.js');
+  const { trAr } = await import('../src/examen/i18n.js');
+  const { NOTIONS_FR } = await import('../src/examen/data/notions-fr.js');
+  for (const q of ['D1', 'D2', 'D3', 'D4'].flatMap((p) => questionsOf(p))) {
+    const n = hintFor(q).notion;
+    assert.ok(n, 'fiche de notion : ' + q.id);
+    assert.ok(n.def && n.traits.length >= 3, 'définition et caractéristiques : ' + q.id);
+    assert.ok(n.card, 'carte de leçon : ' + q.id);
+  }
+  for (const [id, n] of Object.entries(NOTIONS_FR)) for (const s of [n.def, ...n.traits]) assert.ok(trAr(s), `traduction notion ${id} : ${s.slice(0, 40)}`);
 });

@@ -4,13 +4,14 @@ import { h, celebrate } from '../utils/dom.js';
 import { audio } from '../audio/audio.js';
 import { GROUPS, PARTS, partById } from './data/parts.js';
 import {
-  QUESTIONS, levelsOf, annalesStart, letters, hintFor, correctFeedback, wrongFeedback, createExamStore, rankOf,
+  QUESTIONS, levelsOf, annalesStart, levelYear, isYearStart, levelName, letters, hintFor, correctFeedback, wrongFeedback, createExamStore, rankOf,
   BADGES, DAILY_GOAL, HEARTS, XP, blancSet, byId, conceptFor,
   positionSet, analyzePosition, shuffleArr, shuffled, bandOf, levelOfScore, MASTERY_BANDS, POSITION_PLAN, exampleFor,
 } from './engine.js';
 import { conceptTitle } from './data/concept-titles.js';
 import { LESSON_EXAMPLES } from './data/lesson-examples.js';
 import { trBtn, trLine, trBlock, trOpt } from './tr-ui.js';
+import { trAr } from './i18n.js';
 import { sfx, sfxOn, setSfx } from './sfx.js';
 
 // Encadré « Exemple » : un cas concret qui accompagne chaque explication.
@@ -19,12 +20,16 @@ function exampleBox(text, lang, label, ar) {
   return h('div', { class: 'ex-example' }, h('b', null, label || (lang === 'ar' ? '🧪 مثال' : '🧪 Exemple')), h('p', null, text), trLine(text, lang, ar));
 }
 import { visual } from './visuals.js';
+import { themeButton, themePicker } from '../utils/theme.js';
+import { textSizeControl, textSizeMini } from '../utils/textsize.js';
 
 const BASE = '#/examen';
 const go = (p) => { location.hash = p; };
 const L = {
-  fr: { check: 'Vérifier', next: 'Continuer', retry: 'Réessayer', hint: 'Indice', got: 'J’ai compris', src: 'Source', cost: `−${XP.hint} XP sur cette question`, elim: 'Élimination' },
-  ar: { check: 'تحقق', next: 'متابعة', retry: 'أعد المحاولة', hint: 'تلميح', got: 'فهمت', src: 'المرجع', cost: `−${XP.hint} XP على هذا السؤال`, elim: 'استبعاد' },
+  fr: { check: 'Vérifier', next: 'Continuer', retry: 'Réessayer', hint: 'Indice', got: 'J’ai compris', src: 'Source', cost: `−${XP.hint} XP sur cette question`, elim: 'Élimination',
+    step: (n) => `Indice ${n}`, more: 'Indice suivant', show: 'Voir la réponse', tryFirst: 'Essaie de répondre avec cet indice, ou demande le suivant.' },
+  ar: { check: 'تحقق', next: 'متابعة', retry: 'أعد المحاولة', hint: 'تلميح', got: 'فهمت', src: 'المرجع', cost: `−${XP.hint} XP على هذا السؤال`, elim: 'استبعاد',
+    step: (n) => `التلميح ${n}`, more: 'التلميح التالي', show: 'عرض الجواب', tryFirst: 'حاول الإجابة بهذا التلميح، أو اطلب التلميح التالي.' },
 };
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch {} };
 const langAttrs = (lang) => (lang === 'ar' ? { dir: 'rtl', lang: 'ar' } : { dir: 'ltr', lang: 'fr' });
@@ -43,11 +48,15 @@ function storeFor(pid) {
 let toastHost = null;
 function pushToast(n) {
   if (!toastHost || !toastHost.isConnected) { toastHost = h('div', { class: 'ex-toasts ex-layer', role: 'status', 'aria-live': 'polite' }); document.body.append(toastHost); }
-  const t = h('div', { class: 'ex-toast ex-toast-' + n.kind }, h('span', { class: 'ex-toast-ico', 'aria-hidden': 'true' }, n.icon), h('div', null, h('b', null, n.title), h('small', null, n.text)));
+  // Toucher la notification (ou son ✕) la ferme tout de suite ; sinon elle part seule.
+  let gone = false;
+  const dismiss = () => { if (gone) return; gone = true; t.classList.add('out'); setTimeout(() => t.remove(), 450); };
+  const t = h('div', { class: 'ex-toast ex-toast-' + n.kind, onclick: dismiss, title: 'Toucher pour fermer' },
+    h('span', { class: 'ex-toast-ico', 'aria-hidden': 'true' }, n.icon), h('div', null, h('b', null, n.title), h('small', null, n.text)),
+    h('button', { type: 'button', class: 'ex-toast-x', 'aria-label': 'Fermer la notification', onclick: (e) => { e.stopPropagation(); dismiss(); } }, '✕'));
   toastHost.append(t);
   if (n.kind === 'badge' || n.kind === 'rank') audio.play('star', { i: 2 });
-  setTimeout(() => t.classList.add('out'), 3600);
-  setTimeout(() => t.remove(), 4100);
+  setTimeout(dismiss, 4500);
 }
 function systemNotify(st, n) {
   try {
@@ -82,7 +91,7 @@ function topbar(st, { title = 'Examen pro', back = null } = {}) {
     h('div', { class: 'ex-chips' },
       h('span', { class: 'ex-chip ex-fire' + (s.lastDay === new Date().toISOString().slice(0, 10) ? ' lit' : ''), title: 'Série de jours' }, '🔥', h('b', null, String(s.streak))),
       h('span', { class: 'ex-chip ex-xp', title: 'Points d’expérience' }, '⚡', h('b', null, String(s.xp))),
-      bell),
+      bell, themeButton()),
     h('a', { class: 'ex-avatar' + (activeTab() === 'profil' ? ' on' : ''), href: BASE + '/profil', title: `Profil · ${rankOf(s.xp).fr}`, 'aria-label': 'Mon profil' }, h('span', { 'aria-hidden': 'true' }, rankOf(s.xp).icon)));
 }
 // Onglet actif, déduit de l'adresse.
@@ -97,7 +106,7 @@ function activeTab() {
 // Menu horizontal de l'en-tête (ordinateur) : remplace la barre latérale.
 function topMenu() {
   const on = activeTab();
-  const it = (id, icon, label, href) => h('a', { class: 'ex-tnav-i' + (on === id ? ' on' : ''), href, 'aria-current': on === id ? 'page' : null }, navIcon(icon), h('span', null, label));
+  const it = (id, icon, label, href) => h('a', { class: 'ex-tnav-i' + (on === id ? ' on' : ''), href, title: label, 'aria-current': on === id ? 'page' : null }, navIcon(icon), h('span', null, label));
   return h('nav', { class: 'ex-tnav', 'aria-label': 'Menu du module' },
     it('hub', 'hub', 'Parcours', BASE), it('diag', 'diag', 'Diagnostic', BASE + '/diagnostic'),
     it('rev', 'rev', 'Révision', BASE + '/revision'), it('blanc', 'blanc', 'Examen blanc', BASE + '/blanc'));
@@ -195,21 +204,29 @@ function partPage(st, p) {
   const pr = st.partProgress(p.id); const lv = levelsOf(p.id); const T = L[p.lang];
   const lesson = h('a', { class: 'ex-lesson-tile' + (pr.lesson ? ' done' : ''), href: `${BASE}/p/${p.id}/lecon` },
     h('span', { class: 'ex-lt-ico', 'aria-hidden': 'true' }, pr.lesson ? '✅' : '📖'),
-    h('span', null, h('b', null, p.lang === 'ar' ? 'الدرس المختصر' : 'Leçon express'), h('small', null, `${p.lesson.length} ${p.lang === 'ar' ? 'بطاقات متحركة · +' : 'cartes animées · +'}${XP.lessonDone + p.lesson.length * XP.lessonCard} XP`)),
+    h('span', null, h('b', null, p.lang === 'ar' ? 'الدرس المختصر' : p.lesson.some((c) => c.keys) ? 'Leçon ciblée' : 'Leçon express'), h('small', null, `${p.lesson.length} ${p.lang === 'ar' ? 'بطاقات متحركة · +' : 'cartes animées · +'}${XP.lessonDone + p.lesson.length * XP.lessonCard} XP`)),
     h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, p.lang === 'ar' ? '‹' : '›'));
   const a0 = annalesStart(p.id); const ar = p.lang === 'ar';
   const path = h('ol', { class: 'ex-path' }, lv.flatMap((qs, k) => {
-    const done = st.state.levels[p.id + ':' + k]; const open = st.isLevelOpen(p.id, k);
+    const done = st.state.levels[p.id + ':' + k]; const next = st.isLevelNext(p.id, k);
     const ann = a0 >= 0 && k >= a0;
     const stars = done ? '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars) : '';
-    const name = ann ? `${ar ? 'حوليات' : 'Annales'} ${k - a0 + 1}` : `${ar ? 'المستوى' : 'Niveau'} ${k + 1}`;
-    const inner = [h('span', { class: 'ex-node-c', 'aria-hidden': 'true' }, done ? '✓' : open ? (ann ? '📝' : String(k + 1)) : '🔒'), h('span', { class: 'ex-node-t' }, h('b', null, name), h('small', null, done ? stars : `${qs.length} questions`))];
-    const node = h('li', { style: `--i:${k}`, class: (k % 2 ? 'r' : 'l') + (ann ? ' ann' : '') }, open
-      ? h('a', { class: 'ex-lnode' + (done ? ' done' : ' open'), href: `${BASE}/p/${p.id}/n/${k}` }, ...inner)
-      : h('span', { class: 'ex-lnode locked', 'aria-disabled': 'true', title: 'Termine le niveau précédent' }, ...inner));
-    if (k !== a0) return [node];
-    const sep = h('li', { class: 'ex-path-sep' }, h('b', null, ar ? '📝 حوليات الامتحان المهني 2021-2025' : '📝 Annales officielles 2021-2025'),
-      h('small', null, ar ? 'أسئلة مستخرجة من مواضيع الامتحان: اختيار من متعدد، صحيح أو خطأ، ملء الفراغ. مفتوحة مباشرة.' : 'Questions tirées des sujets du concours : QCM, vrai/faux et phrases à compléter. Accessibles tout de suite.'));
+    const name = levelName(p.id, k, ar);
+    const inner = [h('span', { class: 'ex-node-c', 'aria-hidden': 'true' }, done ? '✓' : ann ? '📝' : String(k + 1)), h('span', { class: 'ex-node-t' }, h('b', null, name), h('small', null, done ? stars : `${qs.length} questions`))];
+    // Tous les niveaux s'ouvrent ; ceux qui ne sont ni faits ni conseillés restent pâles.
+    const state = done ? 'done' : next ? 'open' : 'pending';
+    const tip = done ? null : next ? (ar ? 'المستوى الموصى به' : 'Niveau conseillé') : (ar ? 'لم يحن دوره بعد، لكنه متاح' : 'Pas encore à ton programme, mais accessible');
+    const node = h('li', { style: `--i:${k}`, class: (k % 2 ? 'r' : 'l') + (ann ? ' ann' : '') },
+      h('a', { class: 'ex-lnode ' + state, href: `${BASE}/p/${p.id}/n/${k}`, title: tip }, ...inner));
+    if (!isYearStart(p.id, k)) return [node];
+    // Une étiquette par année d'annales : nombre de questions et provenance (examen professionnel, concours d'enseignement).
+    const y = levelYear(p.id, k); const yq = lv.filter((_, i) => levelYear(p.id, i) === y).flat();
+    const nC = yq.filter((q) => q.contest).length; const nE = yq.length - nC;
+    const from = ar
+      ? [nE ? 'امتحان الكفاءة المهنية' : '', nC ? 'مباراة التعليم (تصحيح مع التعليل)' : ''].filter(Boolean).join(' و')
+      : [nE ? 'examen d’aptitude professionnelle' : '', nC ? 'concours de recrutement (corrigé commenté)' : ''].filter(Boolean).join(' et ');
+    const sep = h('li', { class: 'ex-path-sep' }, h('b', null, ar ? `📝 حوليات ${y}` : `📝 Annales ${y}`),
+      h('small', null, ar ? `${yq.length} سؤالاً من مواضيع ${y}: ${from}. مفتوحة مباشرة.` : `${yq.length} questions des sujets ${y} : ${from}. Accessibles tout de suite.`));
     return [sep, node];
   }));
   return [topbar(st, { title: p.short, back: BASE }), h('div', { class: 'ex-body ex-split', style: `--c:${p.color}`, ...langAttrs(p.lang) },
@@ -248,10 +265,11 @@ function lessonPlayer(st, p) {
         h('div', { class: 'ex-eyebrow-row' }, h('small', { class: 'ex-eyebrow' }, `${p.icon} ${p.short} · ${i + 1}/${p.lesson.length}`), trBtn(p.lang)),
         h('h2', { tabindex: '-1' }, card.t, trLine(card.t, p.lang)),
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
+        keysBox(card.keys, p.lang),
         visual(card.v, { color: p.color, lang: p.lang }),
         exampleBox(LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe'),
         h('aside', { class: 'ex-fact' }, h('span', { 'aria-hidden': 'true' }, '📚'), h('div', null, h('p', null, card.fact.t, trLine(card.fact.t, p.lang)), h('small', null, card.fact.src))),
-        h('section', { class: 'ex-check' }, h('h3', null, p.lang === 'ar' ? '⚡ تحدٍّ سريع' : '⚡ Mini-défi'), h('p', null, card.check.q, trLine(card.check.q, p.lang)), choices, why)),
+        h('section', { class: 'ex-check' }, h('h3', null, p.lang === 'ar' ? '⚡ تحدٍّ سريع' : '⚡ Mini-défi'), h('p', null, card.check.q, qPill(card.check.q, ord.map((k) => card.check.o[k]), p.lang)), choices, why)),
       h('footer', { class: 'ex-foot' }, nextBtn));
     root.querySelector('h2')?.focus({ preventScroll: true });
   };
@@ -260,7 +278,7 @@ function lessonPlayer(st, p) {
     root.replaceChildren(h('section', { class: 'ex-end' },
       h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, '📖'),
       h('h2', { tabindex: '-1' }, p.lang === 'ar' ? 'انتهى الدرس!' : 'Leçon terminée !'),
-      h('p', null, p.lang === 'ar' ? 'المستوى 1 مفتوح الآن.' : 'Le niveau 1 est débloqué.'),
+      h('p', null, p.lang === 'ar' ? 'المستوى 1 في انتظارك.' : 'Le niveau 1 t’attend.'),
       h('div', { class: 'ex-end-stats' }, h('span', null, h('b', null, `+${XP.lessonDone}`), h('small', null, 'XP'))),
       h('div', { class: 'ex-actions col' },
         h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${p.id}/n/0` }, p.lang === 'ar' ? 'ابدأ المستوى 1' : 'Commencer le niveau 1'),
@@ -274,7 +292,7 @@ function playerTop(closeHref, ratio, extra) {
   return h('div', { class: 'ex-ptop' },
     h('a', { class: 'ex-x', href: closeHref, 'aria-label': 'Quitter' }, '✕'),
     h('span', { class: 'ex-prog big', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(ratio * 100)) }, h('i', { style: `--w:${ratio * 100}%` })),
-    extra);
+    extra, textSizeMini());
 }
 
 // ---------- Types de questions des annales : QCM, vrai/faux, phrase à trous ----------
@@ -282,6 +300,14 @@ const GAP = '____';
 /** Repère d'option : lettre pour un QCM ou une phrase à trous, ✓ / ✗ pour un vrai/faux. */
 const optMark = (q, i) => (q.type === 'vf' ? (i === 0 ? '✓' : '✗') : letters(q.lang)[i]);
 /** Énoncé ; pour une phrase à trous, le trou devient une case remplie par le mot choisi. */
+/** Pastille de l'énoncé : la question traduite, puis chaque proposition (dans l'ordre affiché).
+ *  Les boutons de réponse n'ont pas de pastille : la traduction reste sur le contenu. */
+function qPill(text, options, lang, mark = (i) => letters(lang)[i], noOpts = false) {
+  if (lang === 'ar') return null;
+  const head = trAr(text); if (!head) return null;
+  if (noOpts) return trLine(text, lang, head);
+  return trLine(text, lang, head + '\n\n' + options.map((o, i) => `${mark(i)}. ${trAr(o) || o}`).join('\n'));
+}
 function questionText(q, gap) {
   if (!gap || !q.q.includes(GAP)) return [q.q];
   const [a, b] = q.q.split(GAP);
@@ -289,8 +315,51 @@ function questionText(q, gap) {
 }
 // Source courte d'une question tirée des annales : examen et année (« Examen pro 2025 »), placée à côté de l'indice.
 const examYear = (q) => String(q.exam || '').match(/\b(20\d\d)\b/)?.[1] || '';
-export const examSource = (q) => (examYear(q) ? (q.lang === 'ar' ? `امتحان مهني ${examYear(q)}` : `Examen pro ${examYear(q)}`) : '');
-const examChip = (q) => (examSource(q) ? h('span', { class: 'ex-exam-chip', title: (q.lang === 'ar' ? 'مستخرج من موضوع الامتحان المهني : ' : 'Tiré du sujet de l’examen d’aptitude professionnelle : ') + q.exam }, `📝 ${examSource(q)}`) : null);
+// Questions du concours de recrutement : « مباراة التعليم 2025 » au lieu de l'examen professionnel.
+export const examSource = (q) => (!examYear(q) ? '' : q.contest ? (q.lang === 'ar' ? `مباراة التعليم ${examYear(q)}` : `Concours ${examYear(q)}`) : (q.lang === 'ar' ? `امتحان مهني ${examYear(q)}` : `Examen pro ${examYear(q)}`));
+const examChip = (q) => (examSource(q) ? h('span', { class: 'ex-exam-chip', title: (q.contest ? (q.lang === 'ar' ? 'مستخرج من موضوع مباراة التعليم : ' : 'Tiré du sujet du concours de recrutement : ') : q.lang === 'ar' ? 'مستخرج من موضوع الامتحان المهني : ' : 'Tiré du sujet de l’examen d’aptitude professionnelle : ') + q.exam }, `📝 ${examSource(q)}`) : null);
+/** Source d'une question d'annales, en petit et en gris sous la question : « • Examen 2025 · Q21 ».
+ *  Les questions « notion de Qn » sont construites sur la notion d'une question du sujet : on le dit. */
+function examNote(q) {
+  if (!q.exam) return null;
+  const ar = q.lang === 'ar';
+  const [year, ...rest] = q.exam.split(' · '); const where = rest.join(' · ');
+  const derived = /^notion de /.test(where);
+  const txt = q.contest
+    ? (ar ? `مباراة التعليم ${year}${where ? ' · ' + where : ''}` : `Concours ${year}${where ? ' · ' + where : ''}`)
+    : ar
+    ? (derived ?`مستوحى من امتحان ${year} (${where.replace('notion de ', 'مفهوم ')})` : `امتحان ${year}${where ? ' · ' + where : ''}`)
+    : (derived ? `Inspiré de l’examen ${year} (${where})` : `Examen ${year}${where ? ' · ' + where : ''}`);
+  return h('p', { class: 'ex-src-exam', title: ar ? 'مصدر السؤال' : 'Source de la question' }, h('span', { class: 'ex-src-dot', 'aria-hidden': 'true' }), txt);
+}
+/** Fiche de notion dans l'indice : définition, caractéristiques, renvoi à la carte de leçon. */
+/** Bonne réponse dans l'indice : option attendue et pourquoi elle est juste. */
+function answerBox(a, lang) {
+  if (!a) return null;
+  const ar = lang === 'ar';
+  return h('section', { class: 'ex-hans' },
+    h('p', { class: 'ex-hans-k' }, ar ? '✅ الجواب الصحيح' : '✅ Bonne réponse'),
+    h('p', { class: 'ex-hans-a' }, a.mark ? h('span', { class: 'ex-letter' }, a.mark) : null, h('b', null, a.text)),
+    a.why ? h('p', { class: 'ex-hans-why' }, h('b', null, ar ? 'لماذا؟ ' : 'Pourquoi ? '), a.why) : null,
+    ar ? null : trBlock([(a.mark ? a.mark + '. ' : '') + a.textAr, a.whyAr ? 'لماذا؟ ' + a.whyAr : ''], lang, 'الجواب الصحيح'));
+}
+function notionBox(n, lang) {
+  return h('section', { class: 'ex-notion' },
+    h('h3', null, '📘 ', n.title, trLine(n.title, lang)),
+    h('p', { class: 'ex-notion-def' }, h('b', null, 'Définition. '), n.def, trLine(n.def, lang)),
+    h('p', { class: 'ex-notion-k' }, 'Caractéristiques'),
+    h('ul', null, n.traits.map((t) => h('li', null, t, trLine(t, lang)))),
+    n.card ? h('p', { class: 'ex-notion-card' }, `📖 Leçon, carte ${n.card.n} : « ${n.card.t} »`) : null);
+}
+
+/** Bloc « À retenir » d'une carte de leçon. */
+function keysBox(keys, lang) {
+  if (!keys?.length) return null;
+  return h('section', { class: 'ex-keys' },
+    h('h3', null, lang === 'ar' ? '🎯 أحفظ' : '🎯 À retenir'),
+    h('ul', null, keys.map((k) => h('li', null, k, trLine(k, lang)))));
+}
+
 function typeHint(q) {
   if (q.type !== 'vf' && q.type !== 'fill') return null;
   const ar = q.lang === 'ar';
@@ -322,7 +391,7 @@ function quizPlayer(st, { mode, part, k }) {
   const render = () => {
     const q = list[R.idx]; const T = L[q.lang]; const p = partById(q.part);
     if (mode === 'level') st.markShown(part.id, k, q.id, list.length);
-    let selected = null; let attempt = 1; let hinted = false; const off = new Set();
+    let selected = null; let attempt = 1; let hinted = false; let hintStep = 0; const off = new Set();
     root.style.setProperty('--c', p.color);
     const heart = mode === 'level' ? h('span', { class: 'ex-hearts', 'aria-label': `${R.hearts} cœurs` }, '❤️', h('b', null, String(R.hearts))) : h('span', { class: 'ex-chip' }, '♻️');
     const combo = h('span', { class: 'ex-combo' + (R.combo >= 2 ? ' on' : ''), 'aria-live': 'polite' }, `🔥 ×${R.combo}`);
@@ -343,14 +412,38 @@ function quizPlayer(st, { mode, part, k }) {
       const hi = hintFor(q);
       if (!hinted) { hinted = true; R.hints++; }
       hintBtn.classList.add('used');
+      // Indice en paliers : chaque palier rapproche de la réponse, la bonne réponse n'arrive qu'à la fin.
+      // On reprend là où l'élève s'était arrêté s'il rouvre l'indice sur la même question.
+      const steps = hi.steps; const total = steps.length + 1;
+      const box = h('div', { class: 'ex-hsteps', 'aria-live': 'polite' });
+      const moreBtn = h('button', { type: 'button', class: 'ex-btn ex-ghost' });
+      const gotBtn = h('button', { type: 'button', class: 'ex-btn ex-primary' }, T.got);
+      const paint = () => {
+        const shown = steps.slice(0, Math.min(hintStep + 1, steps.length));
+        box.replaceChildren(...[
+          ...shown.map((t, i) => h('div', { class: 'ex-hstep' + (i === hintStep ? ' new' : '') },
+            h('p', { class: 'ex-hstep-k' }, h('span', { class: 'ex-hstep-n' }, String(i + 1)), T.step(i + 1)),
+            h('p', { class: 'ex-sheet-lead' }, t),
+            trLine(t, q.lang, hi.stepsAr[i] || null))),
+          // Questions non accompagnées : la fiche de notion complète le premier palier.
+          !hi.coached && hi.notion ? notionBox(hi.notion, q.lang) : null,
+          hintStep >= steps.length ? answerBox(hi.answer, q.lang) : null,
+          hintStep >= steps.length && hi.key ? keysBox([hi.key], q.lang) : null,
+          hintStep < steps.length ? h('p', { class: 'ex-hstep-try' }, T.tryFirst) : null].filter(Boolean));
+        const next = hintStep < steps.length - 1 ? T.more : hintStep === steps.length - 1 ? T.show : null;
+        moreBtn.hidden = !next; moreBtn.textContent = next ? (next === T.show ? '👁 ' : '💡 ') + next : '';
+        prog.style.setProperty('--w', `${((Math.min(hintStep, steps.length) + 1) / total) * 100}%`);
+      };
+      const prog = h('span', { class: 'ex-prog ex-hprog', 'aria-hidden': 'true' }, h('i'));
+      moreBtn.addEventListener('click', () => { hintStep++; paint(); });
       const { close } = openSheet(h('div', null,
         h('div', { class: 'ex-sheet-head' }, h('h2', null, '💡 ', T.hint), trBtn(q.lang)),
-        h('p', { class: 'ex-sheet-lead' }, hi.text),
-        hi.elim ? h('p', { class: 'ex-elim' }, h('b', null, T.elim + ' : '), hi.elim) : null,
-        trBlock([hi.textAr, hi.elimAr ? 'استبعاد : ' + hi.elimAr : ''], q.lang),
-        h('p', { class: 'ex-src' }, '📚 ', hi.src),
+        prog, box,
+        hi.coached ? null : h('p', { class: 'ex-src' }, '📚 ', hi.src),
         h('p', { class: 'ex-cost' }, T.cost),
-        h('div', { class: 'ex-actions' }, h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => close() }, T.got))), { tone: 'info', lang: q.lang, label: T.hint });
+        h('div', { class: 'ex-actions' }, moreBtn, gotBtn)), { tone: 'info', lang: q.lang, label: T.hint });
+      gotBtn.addEventListener('click', () => close());
+      paint();
     };
     hintBtn.addEventListener('click', showHint);
 
@@ -367,6 +460,7 @@ function quizPlayer(st, { mode, part, k }) {
       const { close, sheet } = openSheet(h('div', null,
         h('div', { class: 'ex-fb-head' }, h('span', { class: 'ex-fb-ico', 'aria-hidden': 'true' }, fb.ok ? '✓' : '✗'), h('h2', null, fb.title), xpTag),
         h('div', { class: 'ex-fb-body' }, fb.body.map((t, i) => h('p', { class: i === 0 && fb.reveal ? 'ex-reveal' : '' }, t))),
+        fb.key ? keysBox([fb.key], q.lang) : null,
         // Feedback sans traduction arabe (ni bloc, ni exemple).
         exampleBox(fb.ex, q.lang, null, ''),
         fb.src ? h('p', { class: 'ex-src' }, '📚 ', fb.src) : null,
@@ -419,7 +513,7 @@ function quizPlayer(st, { mode, part, k }) {
       h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
         h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, `${p.icon} ${p.short}`), h('small', null, `${R.idx + 1}/${list.length}`), trBtn(q.lang)),
         typeHint(q),
-        h('h2', { class: 'ex-q', tabindex: '-1' }, ...questionText(q, gap), trLine(q.q, q.lang)),
+        h('h2', { class: 'ex-q', tabindex: '-1' }, ...questionText(q, gap), qPill(q.q, q.options, q.lang, (i) => optMark(q, i), q.type === 'vf')),
         opts,
         h('div', { class: 'ex-hint-row' }, hintBtn, examChip(q))),
       h('footer', { class: 'ex-foot' }, checkBtn));
@@ -448,14 +542,14 @@ function quizPlayer(st, { mode, part, k }) {
     const lv = mode === 'level' ? levelsOf(part.id) : [];
     root.replaceChildren(h('section', { class: 'ex-end' },
       h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, mode === 'level' ? '🏁' : '♻️'),
-      h('h2', { tabindex: '-1' }, mode === 'level' ? `Niveau ${k + 1} terminé !` : 'Révision terminée !'),
+      h('h2', { tabindex: '-1' }, mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : 'Révision terminée !'),
       starRow,
       h('div', { class: 'ex-end-stats' },
         h('span', null, h('b', null, `+${R.xp}`), h('small', null, 'XP')),
         h('span', null, h('b', null, `${Math.round(ratio * 100)} %`), h('small', null, 'du 1er coup')),
         h('span', null, h('b', null, `×${R.maxCombo}`), h('small', null, 'combo max'))),
       h('div', { class: 'ex-actions col' },
-        mode === 'level' && k + 1 < lv.length ? h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${part.id}/n/${k + 1}` }, `Niveau ${k + 2} →`) : null,
+        mode === 'level' && k + 1 < lv.length ? h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${part.id}/n/${k + 1}` }, `${levelName(part.id, k + 1, false)} →`) : null,
         mode === 'review' && st.state.review.length ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'review' }); root.replaceWith(...[].concat(v)); } }, `Encore ${Math.min(10, st.state.review.length)} questions`) : null,
         h('a', { class: 'ex-btn', href: mode === 'level' ? `${BASE}/p/${part.id}` : BASE }, 'Retour'))));
     root.querySelector('h2')?.focus();
@@ -495,10 +589,10 @@ function blancScreen(st) {
       } }, h('span', { class: 'ex-letter' }, letters(q.lang)[k]), h('span', null, o, trOpt(o, q.lang)))));
       root.replaceChildren(h('div', { class: 'ex-player', style: `--c:${p.color}` },
         h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: BASE, 'aria-label': 'Abandonner' }, '✕'),
-          h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), clock),
+          h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), clock),
         h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
           h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, `${p.icon} ${p.short}`), h('small', null, `${i + 1}/${set.length}`), trBtn(q.lang)),
-          h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, trLine(q.q, q.lang)), opts),
+          h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
         h('footer', { class: 'ex-foot' }, nextBtn)));
     };
     const finish = () => {
@@ -526,6 +620,7 @@ function blancScreen(st) {
                 q.just ? h('p', null, q.just) : null,
                 h('p', null, conceptFor(q).why),
                 exampleBox(exampleFor(q), q.lang, null, '')),
+              examNote(q),
               h('p', { class: 'ex-src' }, '📚 ', conceptFor(q).src)));
         })),
         h('div', { class: 'ex-actions col' }, h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: run }, 'Nouvel examen blanc'), h('a', { class: 'ex-btn', href: BASE }, 'Retour au parcours')));
@@ -565,6 +660,8 @@ function profileScreen(st) {
       h('div', null, h('b', null, `×${s.bestCombo}`), h('small', null, 'meilleur combo'))),
     h('h2', { class: 'ex-h2' }, `Badges · ${Object.keys(s.badges).length}/${BADGES.length}`), badges,
     h('h2', { class: 'ex-h2' }, 'Réglages'),
+    h('section', { class: 'ex-card' }, themePicker()),
+    h('section', { class: 'ex-card' }, textSizeControl()),
     h('div', { class: 'ex-actions col' }, soundBtn(), notifBtn, resetBtn),
     h('p', { class: 'ex-muted' }, 'Ta progression reste dans ce navigateur, liée à ton pseudo InfoPlay. Sources des questions : dossiers unifiés de préparation à l’examen d’aptitude professionnelle (informatique, secondaire qualifiant).')), bottomNav('profil')];
 }
@@ -633,10 +730,10 @@ function positionScreen(st, showReport) {
       root.replaceChildren(h('div', { class: 'ex-player', style: `--c:${p.color}` },
         h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: BASE, 'aria-label': 'Abandonner l’évaluation' }, '✕'),
           h('span', { class: 'ex-prog big', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(set.length), 'aria-valuenow': String(i) }, h('i', { style: `--w:${(i / set.length) * 100}%` })),
-          h('span', { class: 'ex-chip' }, `${i + 1}/${set.length}`)),
+          textSizeMini(), h('span', { class: 'ex-chip' }, `${i + 1}/${set.length}`)),
         h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
           h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, `${p.icon} ${groupName[q.part[0]]} · ${p.short}`), h('small', null, q.set === 1 ? (q.lang === 'ar' ? 'نموذج امتحان' : 'type examen 2025') : ''), trBtn(q.lang)),
-          h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, trLine(q.q, q.lang)), opts, dunno),
+          h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, dunno, examNote(q)),
         h('footer', { class: 'ex-foot' }, nextBtn)));
       root.querySelector('.ex-q')?.focus({ preventScroll: true });
     };
@@ -687,7 +784,7 @@ function positionScreen(st, showReport) {
           answers[k] != null && !ok ? h('p', { class: 'ex-yours' }, `${q.lang === 'ar' ? 'جوابك' : 'Ta réponse'} : ${letters(q.lang)[answers[k]]}. ${q.options[answers[k]]}`, trOpt(q.options[answers[k]], q.lang)) : null,
           h('p', { class: 'ex-reveal' }, `${q.lang === 'ar' ? 'الجواب الصحيح' : 'Bonne réponse'} : ${letters(q.lang)[q.answer]}. ${q.options[q.answer]}`, trOpt(q.options[q.answer], q.lang)),
           // Explication de la correction : feedback, sans traduction.
-          h('div', { class: 'ex-fbx' }, h('p', null, conceptFor(q).why), exampleBox(exampleFor(q), q.lang, null, ''))));
+          h('div', { class: 'ex-fbx' }, h('p', null, conceptFor(q).why), exampleBox(exampleFor(q), q.lang, null, '')), examNote(q)));
       }))) : null;
     const first = res.path[0];
     root.replaceChildren(
