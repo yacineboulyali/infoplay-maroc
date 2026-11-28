@@ -3,7 +3,7 @@
 import { QCM } from './data/qcm.js';
 import { ANNALES } from './data/annales.js';
 import { ANNALES_COACH } from './data/annales-coach.js';
-import { CONCOURS_2025, CONCOURS_SERIE } from './data/annales-concours.js';
+import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025 } from './data/annales-concours.js';
 import { PARTS, partById } from './data/parts.js';
 import { CONCEPTS_FR, DEFAULT_FR } from './data/concepts-fr.js';
 import { NOTIONS_FR, CONCEPT_OF } from './data/notions-fr.js';
@@ -33,12 +33,17 @@ const ANNALES_Q = ANNALES.map(({ p, t, ex, q, o, a, j }, i) => {
   return { id: `${p}-${ANNALES_SET}-${num}-a${i}`, part: p, set: ANNALES_SET, num, type: t, exam: ex, year: +ex.slice(0, 4), q,
     options: t === 'vf' ? VF[lang] : o, answer: t === 'vf' ? (a ? 0 : 1) : a, just: j || '', lang, coach: coachOf(q) };
 });
-// Concours de recrutement 2024-2025, sciences de l'éducation (data/annales-concours.js) : QCM en arabe, accompagnement
-// intégré à chaque question. Numérotés à la suite des annales de la partie : les identifiants existants ne bougent pas.
-ANNALES_Q.push(...[...CONCOURS_2025, ...CONCOURS_SERIE].map(({ p, ex, v, q, o, a, j, h, w, k, fix }, i) => {
+// Sciences de l'éducation (data/annales-concours.js) : concours de recrutement 2024-2025 et tronc commun de l'examen
+// d'aptitude 2025. QCM en arabe, accompagnement intégré à chaque question. Les nouveaux lots s'ajoutent à la fin :
+// numérotés à la suite des annales de la partie, les identifiants existants ne bougent pas.
+const EDU = [
+  ...[...CONCOURS_2025, ...CONCOURS_SERIE, ...CONCOURS_2025_EXTRA, ...PRIMAIRE_2025].map((x) => ({ ...x, contest: true })),
+  ...APTITUDE_2025.map((x) => ({ ...x, contest: false })),
+];
+ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest }, i) => {
   const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
   return { id: `${p}-${ANNALES_SET}-${num}-c${i}`, part: p, set: ANNALES_SET, num, type: 'qcm', exam: ex, year: +ex.slice(0, 4),
-    contest: true, video: v, fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
+    contest, video: v || '', fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
 }));
 export const QUESTIONS = [...QCM.map(([part, set, num, q, options, answer, just], i) => ({
   id: `${part}-${set}-${num}-${i}`, part, set, num, type: 'qcm', q, options, answer, just, lang: part[0] === 'A' ? 'ar' : 'fr',

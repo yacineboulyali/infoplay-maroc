@@ -33,7 +33,9 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
   // Les 46 QCM retenus de 2025 (Q21-Q70 sauf Q50, Q55, Q57, Q61), chacun une seule fois.
   const q25 = ann.filter((q) => !q.contest && /^2025 · Q\d+$/.test(q.exam)).map((q) => +q.exam.split('Q')[1]);
   assert.equal(new Set(q25).size, q25.length);
-  assert.equal(q25.length, 46);
+  assert.equal(q25.filter((n) => n >= 21).length, 46);
+  // Tronc commun de sciences de l'éducation de l'examen d'aptitude 2025 : Q1-Q20, toutes présentes.
+  assert.deepEqual(q25.filter((n) => n <= 20).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
   const st = createExamStore(memory(), 'ann');
   for (const p of PARTS) {
     const a0 = annalesStart(p.id); const lv = levelsOf(p.id);
@@ -47,18 +49,20 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
 
 test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’annales séparés par année', () => {
   const con = QUESTIONS.filter((q) => q.contest);
-  assert.equal(con.length, 126);
-  assert.equal(con.filter((q) => q.year === 2025).length, 64);
+  assert.equal(con.length, 157);
+  assert.equal(con.filter((q) => q.year === 2025).length, 95);
   assert.equal(con.filter((q) => q.year === 2024).length, 62);
+  // Concours 2025, secondaire : Q61-Q120 au complet (60 questions).
+  assert.equal(new Set(con.filter((q) => /^2025 · Q\d+$/.test(q.exam)).map((q) => q.exam)).size, 60);
   for (const q of con) {
     assert.ok(isAnnales(q) && q.part[0] === 'A' && q.lang === 'ar' && q.type === 'qcm', q.id);
-    assert.ok(/^\d{4}( · Q\d+)?$/.test(q.exam) && /^[\w-]{11}$/.test(q.video), q.id);
+    assert.ok(/^\d{4}( · Q\d+( · ابتدائي)?)?$/.test(q.exam) && (!q.video || /^[\w-]{11}$/.test(q.video)), q.id);
     assert.ok(q.coach.h.length === 2 && q.coach.k, q.id);
     assert.ok(!(q.answer in q.coach.w), 'feedback d’erreur sur la bonne réponse : ' + q.id);
     if (q.fixed) assert.ok(q.just.includes('تصحيح'), 'correction expliquée : ' + q.id);
   }
   // Q61-Q120 du concours 2025 : chaque numéro une seule fois.
-  const n25 = con.filter((q) => / · Q\d+$/.test(q.exam) && q.year === 2025).map((q) => q.exam);
+  const n25 = con.filter((q) => / · Q\d+/.test(q.exam) && q.year === 2025).map((q) => q.exam);
   assert.equal(new Set(n25).size, n25.length);
   const st = createExamStore(memory(), 'years');
   for (const p of PARTS) {
