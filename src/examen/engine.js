@@ -2,6 +2,8 @@
 // Aucune dépendance au DOM : testable sous Node.
 import { QCM } from './data/qcm.js';
 import { ANNALES } from './data/annales.js';
+import { ANNALES_COACH } from './data/annales-coach.js';
+import { CONCOURS_2025, CONCOURS_SERIE } from './data/annales-concours.js';
 import { PARTS, partById } from './data/parts.js';
 import { CONCEPTS_FR, DEFAULT_FR } from './data/concepts-fr.js';
 import { NOTIONS_FR, CONCEPT_OF } from './data/notions-fr.js';
@@ -24,11 +26,20 @@ const LETTERS_AR = ['أ', 'ب', 'ج', 'د', 'هـ'];
 export const ANNALES_SET = 2;
 const VF = { fr: ['Vrai', 'Faux'], ar: ['صحيح', 'خطأ'] };
 const annalesNum = {};
+// Accompagnement propre à chaque question d'annales (indices progressifs, feedback par option) : data/annales-coach.js.
+const coachOf = (q) => ANNALES_COACH.find((c) => q.startsWith(c.m)) || null;
 const ANNALES_Q = ANNALES.map(({ p, t, ex, q, o, a, j }, i) => {
   const lang = p[0] === 'A' ? 'ar' : 'fr'; const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
-  return { id: `${p}-${ANNALES_SET}-${num}-a${i}`, part: p, set: ANNALES_SET, num, type: t, exam: ex, q,
-    options: t === 'vf' ? VF[lang] : o, answer: t === 'vf' ? (a ? 0 : 1) : a, just: j || '', lang };
+  return { id: `${p}-${ANNALES_SET}-${num}-a${i}`, part: p, set: ANNALES_SET, num, type: t, exam: ex, year: +ex.slice(0, 4), q,
+    options: t === 'vf' ? VF[lang] : o, answer: t === 'vf' ? (a ? 0 : 1) : a, just: j || '', lang, coach: coachOf(q) };
 });
+// Concours de recrutement 2024-2025, sciences de l'éducation (data/annales-concours.js) : QCM en arabe, accompagnement
+// intégré à chaque question. Numérotés à la suite des annales de la partie : les identifiants existants ne bougent pas.
+ANNALES_Q.push(...[...CONCOURS_2025, ...CONCOURS_SERIE].map(({ p, ex, v, q, o, a, j, h, w, k, fix }, i) => {
+  const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
+  return { id: `${p}-${ANNALES_SET}-${num}-c${i}`, part: p, set: ANNALES_SET, num, type: 'qcm', exam: ex, year: +ex.slice(0, 4),
+    contest: true, video: v, fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
+}));
 export const QUESTIONS = [...QCM.map(([part, set, num, q, options, answer, just], i) => ({
   id: `${part}-${set}-${num}-${i}`, part, set, num, type: 'qcm', q, options, answer, just, lang: part[0] === 'A' ? 'ar' : 'fr',
 })), ...ANNALES_Q];
@@ -43,16 +54,29 @@ const chunk = (qs) => {
   return out;
 };
 const levelCache = new Map();
-/** Niveaux d'une partie : banque d'entraînement d'abord, puis niveaux « Annales » (jamais mélangés). */
+/** Niveaux d'une partie : banque d'entraînement d'abord, puis niveaux « Annales » regroupés par année, de la plus
+ *  récente à la plus ancienne (un niveau ne mélange jamais deux années). */
 export const levelsOf = (partId) => {
   if (!levelCache.has(partId)) {
-    const qs = questionsOf(partId);
-    levelCache.set(partId, [...chunk(qs.filter((q) => !isAnnales(q))), ...chunk(qs.filter(isAnnales))]);
+    const qs = questionsOf(partId); const ann = qs.filter(isAnnales);
+    const years = [...new Set(ann.map((q) => q.year))].sort((a, b) => b - a);
+    levelCache.set(partId, [...chunk(qs.filter((q) => !isAnnales(q))), ...years.flatMap((y) => chunk(ann.filter((q) => q.year === y)))]);
   }
   return levelCache.get(partId);
 };
 /** Indice du premier niveau « Annales » d'une partie (-1 s'il n'y en a pas). */
 export const annalesStart = (partId) => levelsOf(partId).findIndex((lv) => lv.length && isAnnales(lv[0]));
+/** Année d'un niveau d'annales (null pour la banque d'entraînement). */
+export const levelYear = (partId, k) => { const q = levelsOf(partId)[k]?.[0]; return q && isAnnales(q) ? q.year : null; };
+/** Vrai si le niveau k ouvre une année d'annales. */
+export const isYearStart = (partId, k) => levelYear(partId, k) != null && levelYear(partId, k - 1) !== levelYear(partId, k);
+/** Nom d'un niveau : « Niveau 3 » ou, pour les annales, « Annales 2025 · 2 » (rang du niveau dans son année). */
+export function levelName(partId, k, ar) {
+  const y = levelYear(partId, k);
+  if (y == null) return `${ar ? 'المستوى' : 'Niveau'} ${k + 1}`;
+  let i = k; while (i > 0 && levelYear(partId, i - 1) === y) i--;
+  return `${ar ? 'حوليات' : 'Annales'} ${y} · ${k - i + 1}`;
+}
 export const byId = (id) => QUESTIONS.find((x) => x.id === id);
 
 // ---------- Normalisation ----------
@@ -155,8 +179,17 @@ export function hintFor(q) {
     answer.textAr = trAr(opt) || (q.type === 'vf' ? (q.answer === 0 ? 'صحيح' : 'خطأ') : opt.replace(/(d) ?h/g, '$1 س'));
     answer.whyAr = [isNone(q, q.answer) ? T.ar.none : null, trAr(q.just || c.why)].filter(Boolean).join(' ');
   }
-  return { text: c.hint, elim, src: c.src, textAr: q.lang === 'fr' ? trAr(c.hint) : '', elimAr, notion: notionOf(c.id, q), answer };
+  // Étapes de l'indice, de la plus large à la plus proche de la réponse ; la bonne réponse vient en dernier.
+  // Questions d'annales : indices rédigés pour la question. Autres questions : piste de la notion, puis élimination.
+  const steps = q.coach ? q.coach.h.slice() : [c.hint, elim].filter(Boolean);
+  const stepsAr = q.lang === 'fr' ? (q.coach ? steps.map(trAr) : [trAr(c.hint), elimAr]) : [];
+  return { text: c.hint, elim, src: c.src, textAr: q.lang === 'fr' ? trAr(c.hint) : '', elimAr, notion: notionOf(c.id, q), answer,
+    steps, stepsAr, coached: !!q.coach, key: q.coach?.k || '' };
 }
+/** Indice de l'option affichée dans l'ordre d'origine (les propositions sont mélangées à chaque tentative). */
+const origIndex = (q, i) => (q.order ? q.order[i] : i);
+/** Feedback rédigé pour l'option fausse choisie (questions d'annales), sinon null. */
+export const coachWrong = (q, chosen) => (q.coach?.w?.[origIndex(q, chosen)]) || null;
 
 /** Feedback d'une bonne réponse. */
 export function correctFeedback(q, attempt = 1) {
@@ -164,11 +197,11 @@ export function correctFeedback(q, attempt = 1) {
   const body = [];
   if (isNone(q, q.answer)) body.push(t.none);
   if (q.just) body.push(q.just);
-  body.push(c.why);
-  const fb = { ok: true, title: attempt > 1 ? pick(t.praiseLate, seed) : pick(t.praise, seed), body, ex: exampleFor(q), src: c.src };
+  if (!q.coach) body.push(c.why); // annales : justification et « À retenir » rédigés pour la question
+  const fb = { ok: true, title: attempt > 1 ? pick(t.praiseLate, seed) : pick(t.praise, seed), body, ex: exampleFor(q), src: c.src, key: q.coach?.k || '' };
   if (q.lang === 'fr') {
     fb.titleAr = attempt > 1 ? pick(T.ar.praiseLate, seed) : pick(T.ar.praise, seed);
-    fb.bodyAr = [isNone(q, q.answer) ? T.ar.none : null, q.just ? trAr(q.just) : null, trAr(c.why)].filter(Boolean);
+    fb.bodyAr = [isNone(q, q.answer) ? T.ar.none : null, q.just ? trAr(q.just) : null, q.coach ? null : trAr(c.why)].filter(Boolean);
     fb.exAr = trAr(fb.ex);
   }
   return fb;
@@ -177,13 +210,17 @@ export function correctFeedback(q, attempt = 1) {
 /** Feedback d'une mauvaise réponse : sans révéler au premier essai, avec la réponse ensuite. */
 export function wrongFeedback(q, chosen, attempt = 1) {
   const c = conceptFor(q); const t = T[q.lang]; const d = distractorOf(q, chosen);
+  // Message rédigé pour cette option (annales) en priorité, sinon message générique du distracteur.
+  const own = coachWrong(q, chosen);
+  const msg = own || d?.msg || null;
+  const msgAr = q.lang === 'fr' ? (own ? trAr(own) : d ? trAr(d.msg) : '') : '';
   const body = [];
-  if (d) body.push(d.msg);
+  if (msg) body.push(msg);
   else if (attempt < 2) body.push(t.off);
   if (attempt < 2) {
     body.push(t.retry);
-    const fb = { ok: false, reveal: false, title: pick(t.wrong, q.num), body, src: d?.src || null };
-    if (q.lang === 'fr') { fb.titleAr = pick(T.ar.wrong, q.num); fb.bodyAr = [d ? trAr(d.msg) : T.ar.off, T.ar.retry].filter(Boolean); }
+    const fb = { ok: false, reveal: false, title: pick(t.wrong, q.num), body, src: own ? null : d?.src || null };
+    if (q.lang === 'fr') { fb.titleAr = pick(T.ar.wrong, q.num); fb.bodyAr = [msgAr || (msg ? '' : T.ar.off), T.ar.retry].filter(Boolean); }
     return fb;
   }
   // Vrai/faux : la lettre n'a pas de sens, on donne directement « Vrai » ou « Faux ».
@@ -191,12 +228,12 @@ export function wrongFeedback(q, chosen, attempt = 1) {
   body.unshift(`${t.reveal} : ${L}${q.options[q.answer]}`);
   if (isNone(q, q.answer)) body.push(t.none);
   if (q.just) body.push(q.just);
-  body.push(c.why);
-  const fb = { ok: false, reveal: true, title: pick(t.wrong, q.num), body, ex: exampleFor(q), src: c.src };
+  if (!q.coach) body.push(c.why);
+  const fb = { ok: false, reveal: true, title: pick(t.wrong, q.num), body, ex: exampleFor(q), src: c.src, key: q.coach?.k || '' };
   if (q.lang === 'fr') {
     fb.titleAr = pick(T.ar.wrong, q.num);
-    fb.bodyAr = [`${T.ar.reveal} : ${L}${trAr(q.options[q.answer]) || q.options[q.answer]}`, d ? trAr(d.msg) : null,
-      isNone(q, q.answer) ? T.ar.none : null, q.just ? trAr(q.just) : null, trAr(c.why)].filter(Boolean);
+    fb.bodyAr = [`${T.ar.reveal} : ${L}${trAr(q.options[q.answer]) || q.options[q.answer]}`, msgAr || null,
+      isNone(q, q.answer) ? T.ar.none : null, q.just ? trAr(q.just) : null, q.coach ? null : trAr(c.why)].filter(Boolean);
     fb.exAr = trAr(fb.ex);
   }
   return fb;
@@ -295,7 +332,7 @@ export function createExamStore(storage, pid = 'invite') {
     // Les annales forment une piste à part : leur premier niveau est ouvert d'emblée.
     // Tous les niveaux sont accessibles ; « conseillé » marque seulement le prochain niveau du parcours.
     isLevelOpen(id, k) { return k >= 0 && k < levelsOf(id).length; },
-    isLevelNext(id, k) { return !s.levels[id + ':' + k] && (k === 0 || k === annalesStart(id) || !!s.levels[id + ':' + (k - 1)]); },
+    isLevelNext(id, k) { return !s.levels[id + ':' + k] && (k === 0 || isYearStart(id, k) || !!s.levels[id + ':' + (k - 1)]); },
     lessonCard(id) { gain(XP.lessonCard); save(); },
     lessonDone(id) {
       const first = !s.lessons[id];

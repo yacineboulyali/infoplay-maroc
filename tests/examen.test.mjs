@@ -31,7 +31,7 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
     assert.equal(q.lang, q.part[0] === 'A' ? 'ar' : 'fr', q.id);
   }
   // Les 46 QCM retenus de 2025 (Q21-Q70 sauf Q50, Q55, Q57, Q61), chacun une seule fois.
-  const q25 = ann.filter((q) => /^2025 · Q\d+$/.test(q.exam)).map((q) => +q.exam.split('Q')[1]);
+  const q25 = ann.filter((q) => !q.contest && /^2025 · Q\d+$/.test(q.exam)).map((q) => +q.exam.split('Q')[1]);
   assert.equal(new Set(q25).size, q25.length);
   assert.equal(q25.length, 46);
   const st = createExamStore(memory(), 'ann');
@@ -43,6 +43,32 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
   }
   // L'examen blanc garde le format de l'épreuve : QCM uniquement.
   assert.ok(blancSet().every((q) => q.type === 'qcm'));
+});
+
+test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’annales séparés par année', () => {
+  const con = QUESTIONS.filter((q) => q.contest);
+  assert.equal(con.length, 126);
+  assert.equal(con.filter((q) => q.year === 2025).length, 64);
+  assert.equal(con.filter((q) => q.year === 2024).length, 62);
+  for (const q of con) {
+    assert.ok(isAnnales(q) && q.part[0] === 'A' && q.lang === 'ar' && q.type === 'qcm', q.id);
+    assert.ok(/^\d{4}( · Q\d+)?$/.test(q.exam) && /^[\w-]{11}$/.test(q.video), q.id);
+    assert.ok(q.coach.h.length === 2 && q.coach.k, q.id);
+    assert.ok(!(q.answer in q.coach.w), 'feedback d’erreur sur la bonne réponse : ' + q.id);
+    if (q.fixed) assert.ok(q.just.includes('تصحيح'), 'correction expliquée : ' + q.id);
+  }
+  // Q61-Q120 du concours 2025 : chaque numéro une seule fois.
+  const n25 = con.filter((q) => / · Q\d+$/.test(q.exam) && q.year === 2025).map((q) => q.exam);
+  assert.equal(new Set(n25).size, n25.length);
+  const st = createExamStore(memory(), 'years');
+  for (const p of PARTS) {
+    const lv = levelsOf(p.id); const a0 = annalesStart(p.id);
+    if (a0 < 0) continue;
+    const years = lv.slice(a0).map((l) => l[0].year);
+    lv.slice(a0).forEach((l) => assert.equal(new Set(l.map((q) => q.year)).size, 1, `${p.id} : niveau qui mélange deux années`));
+    assert.deepEqual(years, [...years].sort((a, b) => b - a), p.id + ' : années de la plus récente à la plus ancienne');
+    lv.forEach((_, k) => { if (k >= a0 && (k === a0 || years[k - a0 - 1] !== years[k - a0])) assert.ok(st.isLevelNext(p.id, k), `${p.id} : début d’année ${k} conseillé`); });
+  }
 });
 
 test('examen : 15 parties, chacune avec leçon, mini-défis valides et niveaux', () => {

@@ -944,3 +944,15 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 /* Source d'une question d'annales : petite ligne grise sous la question. */
 .ex-src-exam{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:.78rem;color:var(--ex-mut);font-weight:600}
 .ex-src-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7;flex:none}
+/* Indice en paliers : indice 1 → indice 2 → bonne réponse. */
+.ex-hprog{display:block;height:6px;margin:4px 0 14px;background:var(--ex-line)}
+.ex-hprog i{background:var(--ex-pri,var(--primary));transition:width .3s}
+.ex-hsteps{display:grid;gap:12px}
+.ex-hstep{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ex-pri,var(--primary)) 7%,transparent);border:1px solid color-mix(in srgb,var(--ex-pri,var(--primary)) 22%,transparent)}
+.ex-hstep.new{animation:ex-hstep-in .32s ease-out}
+.ex-hstep .ex-sheet-lead{margin:6px 0 0}
+.ex-hstep-k{display:flex;align-items:center;gap:8px;margin:0;font-size:.78rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--ex-mut)}
+.ex-hstep-n{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ex-pri,var(--primary));color:#fff;font-size:.75rem;text-transform:none}
+.ex-hstep-try{margin:2px 0 0;font-size:.85rem;color:var(--ex-mut)}
+@keyframes ex-hstep-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ex-hstep.new{animation:none}}
