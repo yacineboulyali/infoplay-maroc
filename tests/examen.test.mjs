@@ -320,3 +320,21 @@ test('Didactique D1-D4 : chaque question renvoie à une fiche de notion traduite
   }
   for (const [id, n] of Object.entries(NOTIONS_FR)) for (const s of [n.def, ...n.traits]) assert.ok(trAr(s), `traduction notion ${id} : ${s.slice(0, 40)}`);
 });
+
+test('examen : chaque question a un feedback rédigé pour la bonne réponse et pour chaque option fausse', async () => {
+  const { coachWrong } = await import('../src/examen/engine.js');
+  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"’'.:,;!?()]/g, '').replace(/\s+/g, ' ').trim();
+  for (const q of QUESTIONS) {
+    const ok = correctFeedback(q);
+    assert.ok(ok.body.length || ok.key, 'bonne réponse sans feedback : ' + q.id);
+    if (q.set !== 2) assert.equal(q.fbw?.length, q.options.length, 'un message par option : ' + q.id);
+    for (let i = 0; i < q.options.length; i++) {
+      if (i === q.answer) continue;
+      const m = coachWrong(q, i);
+      assert.ok(m, `option fausse sans message : ${q.id} #${i}`);
+      // Le message du premier essai ne doit pas révéler la bonne réponse mot pour mot.
+      const right = norm(q.options[q.answer]);
+      if (right.length > 14 && !/^aucune|^لا شيء/.test(right)) assert.ok(!norm(m).includes(right), `message qui révèle la réponse : ${q.id} #${i}`);
+    }
+  }
+});

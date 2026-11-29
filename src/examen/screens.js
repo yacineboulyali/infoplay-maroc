@@ -1,11 +1,12 @@
-// Module « Examen professionnel » : interface mobile first, ludique (XP, cœurs, combos, séries,
-// badges), notifications et feedback en feuille glissant du bas. Routes : #/examen/…
-import { h, celebrate } from '../utils/dom.js';
+// Module « Examen professionnel » : interface mobile first, sobre (seules des barres de progression,
+// sans XP, cœurs, combos, séries, rangs ni badges), feedback en feuille glissant du bas. Routes : #/examen/…
+import { h } from '../utils/dom.js';
+import { examCardId, examIcon } from './icon.js';
 import { audio } from '../audio/audio.js';
 import { GROUPS, PARTS, partById } from './data/parts.js';
 import {
-  QUESTIONS, levelsOf, annalesStart, levelYear, isYearStart, levelName, letters, hintFor, correctFeedback, wrongFeedback, createExamStore, rankOf,
-  BADGES, DAILY_GOAL, HEARTS, XP, blancSet, byId, conceptFor,
+  QUESTIONS, levelsOf, annalesStart, levelYear, isYearStart, levelName, letters, hintFor, correctFeedback, wrongFeedback, createExamStore,
+  blancSet, byId, conceptFor,
   positionSet, analyzePosition, shuffleArr, shuffled, bandOf, levelOfScore, MASTERY_BANDS, POSITION_PLAN, exampleFor,
 } from './engine.js';
 import { conceptTitle } from './data/concept-titles.js';
@@ -26,46 +27,34 @@ import { textSizeControl, textSizeMini } from '../utils/textsize.js';
 const BASE = '#/examen';
 const go = (p) => { location.hash = p; };
 const L = {
-  fr: { check: 'Vérifier', next: 'Continuer', retry: 'Réessayer', hint: 'Indice', got: 'J’ai compris', src: 'Source', cost: `−${XP.hint} XP sur cette question`, elim: 'Élimination',
-    step: (n) => `Indice ${n}`, more: 'Indice suivant', show: 'Voir la réponse', tryFirst: 'Essaie de répondre avec cet indice, ou demande le suivant.' },
-  ar: { check: 'تحقق', next: 'متابعة', retry: 'أعد المحاولة', hint: 'تلميح', got: 'فهمت', src: 'المرجع', cost: `−${XP.hint} XP على هذا السؤال`, elim: 'استبعاد',
-    step: (n) => `التلميح ${n}`, more: 'التلميح التالي', show: 'عرض الجواب', tryFirst: 'حاول الإجابة بهذا التلميح، أو اطلب التلميح التالي.' },
+  fr: { check: 'Vérifier', next: 'Continuer', retry: 'Réessayer', hint: 'Indice', got: 'J’ai compris', src: 'Source', elim: 'Élimination',
+    step: (n) => `Indice ${n}`, more: 'Indice suivant', confirm: 'Confirmer', stay: 'Fermer', close: 'Fermer et rester sur la question', answer: 'Voir la correction', review: 'Revoir l’explication', show: 'Voir la réponse', tryFirst: 'Essaie de répondre avec cet indice, ou demande le suivant.' },
+  ar: { check: 'تحقق', next: 'متابعة', retry: 'أعد المحاولة', hint: 'تلميح', got: 'فهمت', src: 'المرجع', elim: 'استبعاد',
+    step: (n) => `التلميح ${n}`, more: 'التلميح التالي', confirm: 'تأكيد', stay: 'إغلاق', close: 'إغلاق والبقاء في السؤال', answer: 'عرض التصحيح', review: 'إعادة قراءة الشرح', show: 'عرض الجواب', tryFirst: 'حاول الإجابة بهذا التلميح، أو اطلب التلميح التالي.' },
 };
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch {} };
 const langAttrs = (lang) => (lang === 'ar' ? { dir: 'rtl', lang: 'ar' } : { dir: 'ltr', lang: 'fr' });
 
-// ---------- Stockage et notifications ----------
+// ---------- Stockage ----------
+// Le moteur calcule encore XP, séries et badges, mais l'interface ne les montre plus :
+// pas de notification, pas de récompense, seulement la progression.
 const stores = new Map();
-let greeted = false;
 function storeFor(pid) {
   if (stores.has(pid)) return stores.get(pid);
   let ls = null; try { ls = window.localStorage; } catch {}
   const st = createExamStore(ls, pid);
-  st.subscribe((n) => { pushToast(n); systemNotify(st, n); updateBell(st); });
   stores.set(pid, st);
   return st;
 }
-let toastHost = null;
-function pushToast(n) {
-  if (!toastHost || !toastHost.isConnected) { toastHost = h('div', { class: 'ex-toasts ex-layer', role: 'status', 'aria-live': 'polite' }); document.body.append(toastHost); }
-  // Toucher la notification (ou son ✕) la ferme tout de suite ; sinon elle part seule.
-  let gone = false;
-  const dismiss = () => { if (gone) return; gone = true; t.classList.add('out'); setTimeout(() => t.remove(), 450); };
-  const t = h('div', { class: 'ex-toast ex-toast-' + n.kind, onclick: dismiss, title: 'Toucher pour fermer' },
-    h('span', { class: 'ex-toast-ico', 'aria-hidden': 'true' }, n.icon), h('div', null, h('b', null, n.title), h('small', null, n.text)),
-    h('button', { type: 'button', class: 'ex-toast-x', 'aria-label': 'Fermer la notification', onclick: (e) => { e.stopPropagation(); dismiss(); } }, '✕'));
-  toastHost.append(t);
-  if (n.kind === 'badge' || n.kind === 'rank') audio.play('star', { i: 2 });
-  setTimeout(dismiss, 4500);
+// Progression globale : niveaux terminés sur l'ensemble des parties.
+function overall(st) {
+  let done = 0; let total = 0;
+  for (const p of PARTS) { const pr = st.partProgress(p.id); done += pr.count; total += pr.levels; }
+  return { done, total, ratio: total ? done / total : 0 };
 }
-function systemNotify(st, n) {
-  try {
-    if (!st.state.sysNotif || typeof Notification === 'undefined' || Notification.permission !== 'granted' || !document.hidden) return;
-    new Notification(n.title, { body: n.text, icon: 'icon.svg', tag: 'examen-' + n.kind });
-  } catch {}
-}
-function updateBell(st) {
-  document.querySelectorAll('.ex-bell-n').forEach((b) => { b.textContent = st.state.unread > 9 ? '9+' : String(st.state.unread); b.hidden = !st.state.unread; });
+function progBar(ratio, label) {
+  const pct = Math.round(Math.min(1, ratio) * 100);
+  return h('span', { class: 'ex-prog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': label || null }, h('i', { style: `--w:${pct}%` }));
 }
 
 // ---------- Feuille glissant du bas ----------
@@ -82,17 +71,12 @@ function openSheet(content, { tone = 'info', lang = 'fr', label = '' } = {}) {
 
 // ---------- Éléments communs ----------
 function topbar(st, { title = 'Examen pro', back = null } = {}) {
-  const s = st.state;
-  const bell = h('button', { type: 'button', class: 'ex-chip ex-bell', 'aria-label': 'Notifications', onclick: () => notifSheet(st) }, '🔔', h('span', { class: 'ex-bell-n', hidden: !s.unread }, s.unread > 9 ? '9+' : String(s.unread)));
   return h('header', { class: 'ex-top' },
     back ? h('a', { class: 'ex-back', href: back, 'aria-label': 'Retour' }, '←') : h('a', { class: 'ex-back ex-home', href: '#/profils', 'aria-label': 'Accueil InfoPlay' }, '🏠'),
     h('h1', { tabindex: '-1' }, title),
     topMenu(),
-    h('div', { class: 'ex-chips' },
-      h('span', { class: 'ex-chip ex-fire' + (s.lastDay === new Date().toISOString().slice(0, 10) ? ' lit' : ''), title: 'Série de jours' }, '🔥', h('b', null, String(s.streak))),
-      h('span', { class: 'ex-chip ex-xp', title: 'Points d’expérience' }, '⚡', h('b', null, String(s.xp))),
-      bell, themeButton()),
-    h('a', { class: 'ex-avatar' + (activeTab() === 'profil' ? ' on' : ''), href: BASE + '/profil', title: `Profil · ${rankOf(s.xp).fr}`, 'aria-label': 'Mon profil' }, h('span', { 'aria-hidden': 'true' }, rankOf(s.xp).icon)));
+    h('div', { class: 'ex-chips' }, themeButton()),
+    h('a', { class: 'ex-avatar' + (activeTab() === 'profil' ? ' on' : ''), href: BASE + '/profil', title: 'Profil', 'aria-label': 'Mon profil' }, navIcon('profil')));
 }
 // Onglet actif, déduit de l'adresse.
 function activeTab() {
@@ -136,19 +120,6 @@ function ring(ratio, size = 64, stroke = 7, label = '') {
   wrap.append(h('span', { class: 'ex-ring-l' }, label));
   return wrap;
 }
-function floatXp(anchor, n) {
-  if (!n) return;
-  const f = h('span', { class: 'ex-float', 'aria-hidden': 'true' }, `+${n} XP`);
-  anchor.append(f); setTimeout(() => f.remove(), 1300);
-}
-function notifSheet(st) {
-  const s = st.state;
-  const list = s.notifs.length ? h('ul', { class: 'ex-notifs' }, s.notifs.map((n, i) => h('li', { class: i < s.unread ? 'new' : '' },
-    h('span', { class: 'ex-toast-ico', 'aria-hidden': 'true' }, n.icon), h('div', null, h('b', null, n.title), h('small', null, n.text), h('time', null, new Date(n.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))))))
-    : h('p', { class: 'ex-muted' }, 'Aucune notification pour l’instant. Termine une leçon pour débloquer ta première récompense.');
-  const { close } = openSheet(h('div', null, h('h2', null, '🔔 Notifications'), list, h('div', { class: 'ex-actions' }, h('button', { type: 'button', class: 'ex-btn', onclick: () => close() }, 'Fermer'))), { label: 'Notifications' });
-  st.markRead(); updateBell(st);
-}
 
 // ---------- Accueil du module ----------
 function nextStep(st) {
@@ -164,28 +135,24 @@ function nextStep(st) {
   return { href: BASE + '/blanc', label: 'Examen blanc', part: null };
 }
 function hub(st) {
-  const s = st.state; const r = rankOf(s.xp);
-  const toNext = r.next ? (s.xp - r.xp) / (r.next.xp - r.xp) : 1;
+  const s = st.state; const all = overall(st);
   const nx = nextStep(st);
   const hero = h('section', { class: 'ex-hero' },
-    h('div', { class: 'ex-rank' },
-      h('span', { class: 'ex-rank-ico', 'aria-hidden': 'true' }, r.icon),
-      h('div', null, h('small', null, 'Ton rang'), h('b', null, r.fr),
-        h('span', { class: 'ex-prog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(toNext * 100)) }, h('i', { style: `--w:${toNext * 100}%` })),
-        h('small', null, r.next ? `${r.next.xp - s.xp} XP avant « ${r.next.fr} »` : 'Rang maximal atteint'))),
-    h('div', { class: 'ex-goal' }, ring(s.dayXp / DAILY_GOAL, 72, 8, `${Math.min(s.dayXp, DAILY_GOAL)}/${DAILY_GOAL}`), h('small', null, 'Objectif du jour')));
+    h('div', { class: 'ex-rank ex-overall' },
+      h('div', null, h('small', null, 'Ma progression'), h('b', null, `${Math.round(all.ratio * 100)} %`),
+        progBar(all.ratio, 'Progression globale'),
+        h('small', null, `${all.done}/${all.total} niveaux terminés`))));
   const cta = h('a', { class: 'ex-cta', href: nx.href }, h('span', { 'aria-hidden': 'true' }, '▶'), h('span', null, h('small', null, 'Continuer'), h('b', null, nx.label)));
   const quick = h('div', { class: 'ex-quick' },
-    h('a', { class: 'ex-qk', href: BASE + '/revision' }, h('span', { 'aria-hidden': 'true' }, '♻️'), h('b', null, String(s.review.length)), h('small', null, 'à revoir')),
-    h('a', { class: 'ex-qk', href: BASE + '/blanc' }, h('span', { 'aria-hidden': 'true' }, '📜'), h('b', null, s.blanc[0] ? `${s.blanc[0].score}/20` : '—'), h('small', null, 'examen blanc')),
-    h('a', { class: 'ex-qk', href: BASE + '/profil' }, h('span', { 'aria-hidden': 'true' }, '🏅'), h('b', null, `${Object.keys(s.badges).length}/${BADGES.length}`), h('small', null, 'badges')));
+    h('a', { class: 'ex-qk', href: BASE + '/revision' }, h('span', { 'aria-hidden': 'true' }, examIcon('screen-review', '♻️', { size: 28 })), h('b', null, String(s.review.length)), h('small', null, 'à revoir')),
+    h('a', { class: 'ex-qk', href: BASE + '/blanc' }, h('span', { 'aria-hidden': 'true' }, examIcon('screen-blanc', '📜', { size: 28 })), h('b', null, s.blanc[0] ? `${s.blanc[0].score}/20` : '—'), h('small', null, 'examen blanc')));
   const groups = GROUPS.map((g) => h('section', { class: 'ex-group', ...langAttrs(g.lang) },
-    h('header', null, h('span', { class: 'ex-gico', 'aria-hidden': 'true' }, g.icon), h('div', null, h('h2', null, g.title, trLine(g.title, g.lang)), h('p', null, g.sub, trLine(g.sub, g.lang))), trBtn(g.lang)),
+    h('header', null, h('span', { class: 'ex-gico', 'aria-hidden': 'true' }, examIcon(`group-${g.id}`, g.icon, { size: 40 })), h('div', null, h('h2', null, g.title), h('p', null, g.sub, trLine(g.sub, g.lang))), trBtn(g.lang)),
     h('ol', { class: 'ex-parts' }, PARTS.filter((p) => p.group === g.id).map((p, i) => {
       const pr = st.partProgress(p.id);
       return h('li', { style: `--i:${i}` }, h('a', { class: 'ex-part' + (pr.done ? ' done' : ''), href: `${BASE}/p/${p.id}`, style: `--c:${p.color}` },
-        h('span', { class: 'ex-pico' }, ring(pr.ratio, 58, 6, p.icon)),
-        h('span', { class: 'ex-pmeta' }, h('b', null, p.title, trLine(p.title, p.lang)), h('small', null, `${pr.lesson ? '📖 ✓' : '📖'} · ${pr.count}/${pr.levels} niveaux · ⭐ ${pr.stars}/${pr.maxStars}`), bandChip(st, p.id)),
+        h('span', { class: 'ex-pico' }, ring(pr.ratio, 58, 6, examIcon(`part-${p.id}`, p.icon, { size: 44 }))),
+        h('span', { class: 'ex-pmeta' }, h('b', { class: 'ex-title' }, p.title), h('small', null, `${pr.lesson ? '📖 ✓' : '📖'} · ${pr.count}/${pr.levels} niveaux`), progBar(pr.ratio), bandChip(st, p.id)),
         h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, g.lang === 'ar' ? '‹' : '›')));
     }))));
   // Mobile : une seule colonne. Ordinateur et grande tablette : tableau de bord à gauche, parcours à droite.
@@ -204,15 +171,14 @@ function partPage(st, p) {
   const pr = st.partProgress(p.id); const lv = levelsOf(p.id); const T = L[p.lang];
   const lesson = h('a', { class: 'ex-lesson-tile' + (pr.lesson ? ' done' : ''), href: `${BASE}/p/${p.id}/lecon` },
     h('span', { class: 'ex-lt-ico', 'aria-hidden': 'true' }, pr.lesson ? '✅' : '📖'),
-    h('span', null, h('b', null, p.lang === 'ar' ? 'الدرس المختصر' : p.lesson.some((c) => c.keys) ? 'Leçon ciblée' : 'Leçon express'), h('small', null, `${p.lesson.length} ${p.lang === 'ar' ? 'بطاقات متحركة · +' : 'cartes animées · +'}${XP.lessonDone + p.lesson.length * XP.lessonCard} XP`)),
+    h('span', null, h('b', null, p.lang === 'ar' ? 'الدرس المختصر' : p.lesson.some((c) => c.keys) ? 'Leçon ciblée' : 'Leçon express'), h('small', null, `${p.lesson.length} ${p.lang === 'ar' ? 'بطاقات متحركة' : 'cartes animées'}`)),
     h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, p.lang === 'ar' ? '‹' : '›'));
   const a0 = annalesStart(p.id); const ar = p.lang === 'ar';
   const path = h('ol', { class: 'ex-path' }, lv.flatMap((qs, k) => {
     const done = st.state.levels[p.id + ':' + k]; const next = st.isLevelNext(p.id, k);
     const ann = a0 >= 0 && k >= a0;
-    const stars = done ? '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars) : '';
     const name = levelName(p.id, k, ar);
-    const inner = [h('span', { class: 'ex-node-c', 'aria-hidden': 'true' }, done ? '✓' : ann ? '📝' : String(k + 1)), h('span', { class: 'ex-node-t' }, h('b', null, name), h('small', null, done ? stars : `${qs.length} questions`))];
+    const inner = [h('span', { class: 'ex-node-c', 'aria-hidden': 'true' }, done ? '✓' : ann ? '📝' : String(k + 1)), h('span', { class: 'ex-node-t' }, h('b', { class: 'ex-title' }, name), h('small', null, `${qs.length} questions`))];
     // Tous les niveaux s'ouvrent ; ceux qui ne sont ni faits ni conseillés restent pâles.
     const state = done ? 'done' : next ? 'open' : 'pending';
     const tip = done ? null : next ? (ar ? 'المستوى الموصى به' : 'Niveau conseillé') : (ar ? 'لم يحن دوره بعد، لكنه متاح' : 'Pas encore à ton programme, mais accessible');
@@ -231,10 +197,11 @@ function partPage(st, p) {
   }));
   return [topbar(st, { title: p.short, back: BASE }), h('div', { class: 'ex-body ex-split', style: `--c:${p.color}`, ...langAttrs(p.lang) },
     h('aside', { class: 'ex-side' },
-      h('section', { class: 'ex-phead' }, h('span', { class: 'ex-phead-ico', 'aria-hidden': 'true' }, p.icon), h('div', null, h('h2', null, p.title, trLine(p.title, p.lang)), h('p', null, p.weight, trLine(p.weight, p.lang))),
-        h('div', { class: 'ex-phead-stats' }, trBtn(p.lang), h('span', null, `⭐ ${pr.stars}/${pr.maxStars}`), h('span', null, `🎯 ${pr.count}/${pr.levels}`), bandChip(st, p.id, true))),
+      h('section', { class: 'ex-phead' }, h('span', { class: 'ex-phead-ico', 'aria-hidden': 'true' }, examIcon(`part-${p.id}`, p.icon, { size: 36 })), h('div', null, h('h2', null, p.title), h('p', null, p.weight, trLine(p.weight, p.lang))),
+        h('div', { class: 'ex-phead-stats' }, trBtn(p.lang), h('span', null, `${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`), bandChip(st, p.id, true)),
+        progBar(pr.ratio, ar ? 'التقدم' : 'Progression de la partie')),
       lesson,
-      !pr.lesson ? h('p', { class: 'ex-tip' }, p.lang === 'ar' ? '💡 ابدأ بالدرس: يمنحك نقاطا ويهيئك للأسئلة.' : '💡 Commence par la leçon : elle rapporte des XP et prépare aux questions.') : null),
+      !pr.lesson ? h('p', { class: 'ex-tip' }, p.lang === 'ar' ? '💡 ابدأ بالدرس: يهيئك للأسئلة.' : '💡 Commence par la leçon : elle prépare aux questions.') : null),
     h('div', { class: 'ex-main' }, path)), bottomNav('hub')];
 }
 
@@ -254,7 +221,7 @@ function lessonPlayer(st, p) {
       choices.children[ansPos].classList.add('ok');
       [...choices.children].forEach((c) => c.setAttribute('aria-disabled', 'true'));
       why.hidden = false; why.className = 'ex-why ' + (ok ? 'ok' : 'ko');
-      if (ok) { sfx('correct'); vibrate(25); st.lessonCard(p.id); floatXp(btn, XP.lessonCard); } else { sfx('wrong'); vibrate([50, 30, 50]); }
+      if (ok) { sfx('correct'); vibrate(25); st.lessonCard(p.id); } else { sfx('wrong'); vibrate([50, 30, 50]); }
       nextBtn.disabled = false; nextBtn.focus();
     } }, h('span', { class: 'ex-letter' }, letters(p.lang)[pos]), h('span', null, o, trOpt(o, p.lang)))));
     const why = h('p', { class: 'ex-why', hidden: true }, card.check.why);
@@ -262,11 +229,12 @@ function lessonPlayer(st, p) {
     root.replaceChildren(
       playerTop(`${BASE}/p/${p.id}`, (i + 1) / p.lesson.length, null),
       h('article', { class: 'ex-card ex-lcard', key: i },
-        h('div', { class: 'ex-eyebrow-row' }, h('small', { class: 'ex-eyebrow' }, `${p.icon} ${p.short} · ${i + 1}/${p.lesson.length}`), trBtn(p.lang)),
-        h('h2', { tabindex: '-1' }, card.t, trLine(card.t, p.lang)),
+        h('div', { class: 'ex-eyebrow-row' }, h('small', { class: 'ex-eyebrow' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short} · ${i + 1}/${p.lesson.length}`), trBtn(p.lang)),
+        h('h2', { tabindex: '-1' }, card.t),
+        examIcon(examCardId(p.id, i), null, { size: 512, scene: true }),
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
         keysBox(card.keys, p.lang),
-        visual(card.v, { color: p.color, lang: p.lang }),
+        visual(card.v, { color: p.color, lang: p.lang, cardId: examCardId(p.id, i) }),
         exampleBox(LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe'),
         h('aside', { class: 'ex-fact' }, h('span', { 'aria-hidden': 'true' }, '📚'), h('div', null, h('p', null, card.fact.t, trLine(card.fact.t, p.lang)), h('small', null, card.fact.src))),
         h('section', { class: 'ex-check' }, h('h3', null, p.lang === 'ar' ? '⚡ تحدٍّ سريع' : '⚡ Mini-défi'), h('p', null, card.check.q, qPill(card.check.q, ord.map((k) => card.check.o[k]), p.lang)), choices, why)),
@@ -274,12 +242,11 @@ function lessonPlayer(st, p) {
     root.querySelector('h2')?.focus({ preventScroll: true });
   };
   const done = () => {
-    st.lessonDone(p.id); audio.play('complete'); celebrate();
+    st.lessonDone(p.id); audio.play('complete');
     root.replaceChildren(h('section', { class: 'ex-end' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, '📖'),
+      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-lesson-done', '📖', { size: 72 })),
       h('h2', { tabindex: '-1' }, p.lang === 'ar' ? 'انتهى الدرس!' : 'Leçon terminée !'),
       h('p', null, p.lang === 'ar' ? 'المستوى 1 في انتظارك.' : 'Le niveau 1 t’attend.'),
-      h('div', { class: 'ex-end-stats' }, h('span', null, h('b', null, `+${XP.lessonDone}`), h('small', null, 'XP'))),
       h('div', { class: 'ex-actions col' },
         h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${p.id}/n/0` }, p.lang === 'ar' ? 'ابدأ المستوى 1' : 'Commencer le niveau 1'),
         h('a', { class: 'ex-btn', href: `${BASE}/p/${p.id}` }, p.lang === 'ar' ? 'العودة' : 'Retour à la partie'))));
@@ -345,7 +312,7 @@ function answerBox(a, lang) {
 }
 function notionBox(n, lang) {
   return h('section', { class: 'ex-notion' },
-    h('h3', null, '📘 ', n.title, trLine(n.title, lang)),
+    h('h3', null, '📘 ', n.title),
     h('p', { class: 'ex-notion-def' }, h('b', null, 'Définition. '), n.def, trLine(n.def, lang)),
     h('p', { class: 'ex-notion-k' }, 'Caractéristiques'),
     h('ul', null, n.traits.map((t) => h('li', null, t, trLine(t, lang)))),
@@ -377,7 +344,7 @@ function quizPlayer(st, { mode, part, k }) {
   } else {
     list = st.state.review.map(byId).filter(Boolean).slice(0, 10); closeHref = BASE;
     if (!list.length) return [topbar(st, { title: 'Révision', back: BASE }), h('div', { class: 'ex-body' }, h('section', { class: 'ex-empty' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, '♻️'), h('h2', null, 'Rien à revoir'),
+      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-empty-review', '♻️', { size: 72 })), h('h2', null, 'Rien à revoir'),
       h('p', null, 'Les questions ratées au premier essai arrivent ici. Les revoir plus tard (révision espacée) les fixe durablement en mémoire.'),
       h('a', { class: 'ex-btn ex-primary', href: BASE }, 'Retour au parcours'))), bottomNav('rev')];
   }
@@ -385,7 +352,7 @@ function quizPlayer(st, { mode, part, k }) {
   // affichées passent d'abord : quitter puis revenir reprend par celles qui manquent.
   const order = () => (mode === 'level' ? st.levelOrder(part.id, k, levelsOf(part.id)[k]) : shuffleArr(list)).map((q) => shuffled(q));
   list = order();
-  const R = { idx: 0, hearts: HEARTS, combo: 0, maxCombo: 0, firstTry: 0, hints: 0, mistakes: 0, xp: 0 };
+  const R = { idx: 0, firstTry: 0, hints: 0, mistakes: 0 };
   const root = h('div', { class: 'ex-player' + (mode === 'review' ? ' review' : '') });
 
   const render = () => {
@@ -393,14 +360,12 @@ function quizPlayer(st, { mode, part, k }) {
     if (mode === 'level') st.markShown(part.id, k, q.id, list.length);
     let selected = null; let attempt = 1; let hinted = false; let hintStep = 0; const off = new Set();
     root.style.setProperty('--c', p.color);
-    const heart = mode === 'level' ? h('span', { class: 'ex-hearts', 'aria-label': `${R.hearts} cœurs` }, '❤️', h('b', null, String(R.hearts))) : h('span', { class: 'ex-chip' }, '♻️');
-    const combo = h('span', { class: 'ex-combo' + (R.combo >= 2 ? ' on' : ''), 'aria-live': 'polite' }, `🔥 ×${R.combo}`);
     const checkBtn = h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: true }, T.check);
     const gap = q.type === 'fill' ? h('span', { class: 'ex-gap', 'aria-live': 'polite' }, '   ') : null;
     const opts = h('div', { class: 'ex-opts' + (q.type === 'vf' ? ' ex-vf' : q.type === 'fill' ? ' ex-fill' : ''), role: 'radiogroup', 'aria-label': 'Réponses' }, q.options.map((o, i) => {
       const b = h('button', { type: 'button', class: 'ex-opt', role: 'radio', 'aria-checked': 'false', style: `--i:${i}` }, h('span', { class: 'ex-letter' }, optMark(q, i)), h('span', null, o, trOpt(o, q.lang)));
       b.addEventListener('click', () => {
-        if (off.has(i)) return; selected = i;
+        if (off.has(i) || off.has(-1)) return; selected = i;
         [...opts.children].forEach((c, j) => { c.classList.toggle('sel', j === i); c.setAttribute('aria-checked', String(j === i)); });
         if (gap) { gap.textContent = o; gap.classList.add('on'); }
         checkBtn.disabled = false;
@@ -440,25 +405,29 @@ function quizPlayer(st, { mode, part, k }) {
         h('div', { class: 'ex-sheet-head' }, h('h2', null, '💡 ', T.hint), trBtn(q.lang)),
         prog, box,
         hi.coached ? null : h('p', { class: 'ex-src' }, '📚 ', hi.src),
-        h('p', { class: 'ex-cost' }, T.cost),
         h('div', { class: 'ex-actions' }, moreBtn, gotBtn)), { tone: 'info', lang: q.lang, label: T.hint });
       gotBtn.addEventListener('click', () => close());
       paint();
     };
     hintBtn.addEventListener('click', showHint);
 
+    // Feuille de feedback : on ne passe à la question suivante qu'après « Confirmer ».
+    // « Fermer » (ou ✕, Échap) referme la feuille et laisse l'élève sur la même question.
+    const foot = h('footer', { class: 'ex-foot' }, checkBtn);
+    let lastFb = null;
     const feedbackSheet = (fb, after) => {
+      lastFb = [fb, after];
       const tone = fb.ok ? 'ok' : 'ko';
-      const xpTag = fb.xp ? h('span', { class: 'ex-xptag' }, `+${fb.xp} XP`) : null;
-      const btns = [];
-      if (fb.ok || fb.reveal) btns.push(h('button', { type: 'button', class: 'ex-btn ex-primary', 'data-act': 'next' }, T.next));
+      const btns = [h('button', { type: 'button', class: 'ex-btn ex-ghost', 'data-act': 'close' }, T.stay)];
+      if (fb.ok || fb.reveal) btns.push(h('button', { type: 'button', class: 'ex-btn ex-primary', 'data-act': 'next' }, T.confirm));
       else {
         btns.push(h('button', { type: 'button', class: 'ex-btn ex-ghost', 'data-act': 'retry' }, '↺ ', T.retry));
-        btns.push(h('button', { type: 'button', class: 'ex-btn ex-primary', 'data-act': 'skip' }, T.next));
+        btns.push(h('button', { type: 'button', class: 'ex-btn ex-primary', 'data-act': 'skip' }, T.answer));
       }
       const hintLink = !fb.ok && !fb.reveal ? h('button', { type: 'button', class: 'ex-hint-btn in-sheet', 'data-act': 'hint' }, '💡 ', T.hint) : null;
       const { close, sheet } = openSheet(h('div', null,
-        h('div', { class: 'ex-fb-head' }, h('span', { class: 'ex-fb-ico', 'aria-hidden': 'true' }, fb.ok ? '✓' : '✗'), h('h2', null, fb.title), xpTag),
+        h('button', { type: 'button', class: 'ex-sheet-x', 'data-act': 'close', 'aria-label': T.close, title: T.close }, '✕'),
+        h('div', { class: 'ex-fb-head' }, h('span', { class: 'ex-fb-ico', 'aria-hidden': 'true' }, fb.ok ? '✓' : '✗'), h('h2', null, fb.title)),
         h('div', { class: 'ex-fb-body' }, fb.body.map((t, i) => h('p', { class: i === 0 && fb.reveal ? 'ex-reveal' : '' }, t))),
         fb.key ? keysBox([fb.key], q.lang) : null,
         // Feedback sans traduction arabe (ni bloc, ni exemple).
@@ -466,11 +435,29 @@ function quizPlayer(st, { mode, part, k }) {
         fb.src ? h('p', { class: 'ex-src' }, '📚 ', fb.src) : null,
         hintLink,
         h('div', { class: 'ex-actions' }, ...btns)), { tone, lang: q.lang, label: fb.title });
+      const onKey = (e) => { if (e.key === 'Escape' && sheet.isConnected) { e.preventDefault(); done('close'); } };
+      const done = (act) => { document.removeEventListener('keydown', onKey); close(); after(act); };
+      document.addEventListener('keydown', onKey);
       sheet.addEventListener('click', (e) => {
         const act = e.target.closest('[data-act]')?.dataset.act; if (!act) return;
         if (act === 'hint') { showHint(); return; }
-        close(); after(act);
+        done(act);
       });
+    };
+    const reviewBtn = () => h('button', { type: 'button', class: 'ex-btn ex-ghost', onclick: () => lastFb && feedbackSheet(...lastFb) }, T.review);
+    // Question répondue (juste, ou réponse affichée) : l'élève relit à son rythme, puis confirme pour avancer.
+    const park = () => {
+      [...opts.children].forEach((c) => c.setAttribute('aria-disabled', 'true')); off.add(-1);
+      foot.replaceChildren(reviewBtn(), h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: next }, T.confirm));
+    };
+    // Mauvaise réponse sans correction : l'option est écartée et l'élève peut rechoisir.
+    const retry = (chosen) => {
+      if (!off.has(chosen)) {
+        off.add(chosen); const el = opts.children[chosen]; el.classList.add('off'); el.setAttribute('aria-disabled', 'true');
+        el.classList.remove('sel', 'ko'); attempt++;
+      }
+      if (selected === chosen) selected = null;
+      foot.replaceChildren(reviewBtn(), checkBtn); checkBtn.disabled = selected == null;
     };
 
     const check = () => {
@@ -478,76 +465,57 @@ function quizPlayer(st, { mode, part, k }) {
       const ok = selected === q.answer;
       checkBtn.disabled = true;
       if (ok) {
-        R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo); if (attempt === 1) R.firstTry++;
-        const xp = st.answer(q, { ok: true, attempt, combo: R.combo, hinted, review: mode === 'review' }); R.xp += xp;
+        if (attempt === 1) R.firstTry++;
+        st.answer(q, { ok: true, attempt, combo: 0, hinted, review: mode === 'review' });
         opts.children[selected].classList.add('ok');
-        sfx('correct'); vibrate(30); floatXp(opts.children[selected], xp);
-        combo.textContent = `🔥 ×${R.combo}`; combo.classList.toggle('on', R.combo >= 2);
-        if (R.combo > 0 && R.combo % 5 === 0) st.notify('combo', `Combo ×${R.combo} !`, 'Tes réponses s’enchaînent : continue sur ta lancée.', '⚡');
-        feedbackSheet({ ...correctFeedback(q, attempt), xp }, () => next());
+        sfx('correct'); vibrate(30);
+        feedbackSheet(correctFeedback(q, attempt), (act) => (act === 'close' ? park() : next()));
         return;
       }
-      R.combo = 0; R.mistakes++; combo.classList.remove('on');
+      R.mistakes++;
       if (attempt === 1) st.answer(q, { ok: false, attempt: 1, combo: 0, hinted, review: mode === 'review' });
-      if (mode === 'level') { R.hearts--; heart.querySelector('b').textContent = String(R.hearts); heart.classList.remove('hit'); void heart.offsetWidth; heart.classList.add('hit'); }
       opts.children[selected].classList.add('ko');
       sfx('wrong'); vibrate([60, 40, 60]);
-      const outOfHearts = mode === 'level' && R.hearts <= 0;
-      const fb = wrongFeedback(q, selected, outOfHearts ? 2 : attempt);
+      const chosen = selected;
+      const fb = wrongFeedback(q, chosen, attempt);
       const revealAll = () => { opts.children[q.answer].classList.add('ok', 'reveal'); };
+      const revealed = (act) => (act === 'close' ? park() : next());
       if (fb.reveal) revealAll();
       feedbackSheet(fb, (act) => {
-        if (act === 'retry') {
-          off.add(selected); opts.children[selected].classList.add('off'); opts.children[selected].setAttribute('aria-disabled', 'true');
-          opts.children[selected].classList.remove('sel', 'ko'); selected = null; attempt++;
-          return;
-        }
-        if (act === 'skip') { revealAll(); feedbackSheet(wrongFeedback(q, selected, 2), () => (outOfHearts ? fail() : next())); return; }
-        outOfHearts ? fail() : next();
+        if (fb.reveal) { revealed(act); return; }
+        if (act === 'retry' || act === 'close') { retry(chosen); return; }
+        if (act === 'skip') { revealAll(); feedbackSheet(wrongFeedback(q, chosen, 2), revealed); return; }
+        next();
       });
     };
     checkBtn.addEventListener('click', check);
 
     root.replaceChildren(
-      playerTop(closeHref, R.idx / list.length, h('span', { class: 'ex-ptop-r' }, combo, heart)),
+      playerTop(closeHref, R.idx / list.length, mode === 'review' ? h('span', { class: 'ex-ptop-r' }, h('span', { class: 'ex-chip' }, '♻️')) : null),
       h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
-        h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, `${p.icon} ${p.short}`), h('small', null, `${R.idx + 1}/${list.length}`), trBtn(q.lang)),
+        h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${R.idx + 1}/${list.length}`), trBtn(q.lang)),
         typeHint(q),
         h('h2', { class: 'ex-q', tabindex: '-1' }, ...questionText(q, gap), qPill(q.q, q.options, q.lang, (i) => optMark(q, i), q.type === 'vf')),
         opts,
         h('div', { class: 'ex-hint-row' }, hintBtn, examChip(q))),
-      h('footer', { class: 'ex-foot' }, checkBtn));
+      foot);
     root.querySelector('.ex-q')?.focus({ preventScroll: true });
   };
 
   const next = () => { R.idx++; if (R.idx >= list.length) end(); else { render(); window.scrollTo(0, 0); } };
-  const fail = () => {
-    audio.play('error');
-    root.replaceChildren(h('section', { class: 'ex-end fail' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, '💔'),
-      h('h2', { tabindex: '-1' }, 'Plus de cœurs !'),
-      h('p', null, 'Ce n’est pas un échec : les questions ratées t’attendent dans la révision. Relis la leçon, puis retente le niveau.'),
-      h('div', { class: 'ex-actions col' },
-        h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { Object.assign(R, { idx: 0, hearts: HEARTS, combo: 0, maxCombo: 0, firstTry: 0, hints: 0, mistakes: 0, xp: 0 }); list = order(); render(); } }, 'Recommencer le niveau'),
-        h('a', { class: 'ex-btn', href: `${BASE}/p/${part.id}/lecon` }, 'Revoir la leçon'))));
-  };
   const end = () => {
     const ratio = R.firstTry / list.length;
-    let stars = 0;
-    if (mode === 'level') stars = st.levelDone(part.id, k, { firstTry: R.firstTry, total: list.length, hints: R.hints, mistakes: R.mistakes });
+    if (mode === 'level') st.levelDone(part.id, k, { firstTry: R.firstTry, total: list.length, hints: R.hints, mistakes: R.mistakes });
     audio.play(ratio >= 0.7 ? 'complete' : 'success');
-    if (ratio >= 0.7) celebrate();
-    const starRow = mode === 'level' ? h('div', { class: 'ex-stars', 'aria-label': `${stars} étoiles sur 3` }, [0, 1, 2].map((j) => h('span', { class: j < stars ? 'on' : '', style: `--i:${j}` }, '★'))) : null;
-    if (mode === 'level') [0, 1, 2].slice(0, stars).forEach((j) => audio.play('star', { i: j, delay: 0.5 + j * 0.2 }));
     const lv = mode === 'level' ? levelsOf(part.id) : [];
+    const pr = mode === 'level' ? st.partProgress(part.id) : null;
     root.replaceChildren(h('section', { class: 'ex-end' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, mode === 'level' ? '🏁' : '♻️'),
+      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, mode === 'level' ? examIcon('screen-level-done', '🏁', { size: 72 }) : examIcon('screen-review', '♻️', { size: 72 })),
       h('h2', { tabindex: '-1' }, mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : 'Révision terminée !'),
-      starRow,
       h('div', { class: 'ex-end-stats' },
-        h('span', null, h('b', null, `+${R.xp}`), h('small', null, 'XP')),
-        h('span', null, h('b', null, `${Math.round(ratio * 100)} %`), h('small', null, 'du 1er coup')),
-        h('span', null, h('b', null, `×${R.maxCombo}`), h('small', null, 'combo max'))),
+        h('span', null, h('b', null, `${R.firstTry}/${list.length}`), h('small', null, 'réussies du 1er coup')),
+        h('span', null, h('b', null, `${Math.round(ratio * 100)} %`), h('small', null, 'taux de réussite'))),
+      pr ? h('div', { class: 'ex-end-prog' }, h('small', null, `${part.short} · ${pr.count}/${pr.levels} niveaux terminés`), progBar(pr.ratio, 'Progression de la partie')) : null,
       h('div', { class: 'ex-actions col' },
         mode === 'level' && k + 1 < lv.length ? h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${part.id}/n/${k + 1}` }, `${levelName(part.id, k + 1, false)} →`) : null,
         mode === 'review' && st.state.review.length ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'review' }); root.replaceWith(...[].concat(v)); } }, `Encore ${Math.min(10, st.state.review.length)} questions`) : null,
@@ -564,7 +532,7 @@ function blancScreen(st) {
   const root = h('div', { class: 'ex-body' });
   const intro = () => root.replaceChildren(
     h('section', { class: 'ex-card ex-blanc-intro' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, '📜'),
+      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-blanc', '📜', { size: 72 })),
       h('h2', { tabindex: '-1' }, 'Examen blanc'),
       h('ul', { class: 'ex-rules' },
         h('li', null, '20 questions tirées au hasard : 12 de didactique, 4 du programme du TC, 4 de sciences de l’éducation.'),
@@ -591,7 +559,7 @@ function blancScreen(st) {
         h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: BASE, 'aria-label': 'Abandonner' }, '✕'),
           h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), clock),
         h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
-          h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, `${p.icon} ${p.short}`), h('small', null, `${i + 1}/${set.length}`), trBtn(q.lang)),
+          h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${i + 1}/${set.length}`), trBtn(q.lang)),
           h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
         h('footer', { class: 'ex-foot' }, nextBtn)));
     };
@@ -600,13 +568,12 @@ function blancScreen(st) {
       const score = Math.round((good / set.length) * 20 * 2) / 2;
       st.blancDone(score);
       audio.play(score >= 14 ? 'complete' : score >= 10 ? 'success' : 'error');
-      if (score >= 14) celebrate();
       root.replaceChildren(
         h('section', { class: 'ex-end' },
-          h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, score >= 14 ? '🏆' : score >= 10 ? '👍' : '📚'),
+          h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, score >= 14 ? examIcon('screen-blanc-high', '🏆', { size: 72 }) : score >= 10 ? examIcon('screen-blanc-mid', '👍', { size: 72 }) : examIcon('screen-blanc-low', '📚', { size: 72 })),
           h('h2', { tabindex: '-1' }, `${score}/20`),
           h('p', null, score >= 14 ? 'Excellent niveau : tu es prêt pour le jour J.' : score >= 10 ? 'La moyenne est là. Revois les questions ratées ci-dessous.' : 'Continue l’entraînement : les questions ratées sont ajoutées à ta révision.'),
-          h('div', { class: 'ex-end-stats' }, h('span', null, h('b', null, `${good}/${set.length}`), h('small', null, 'bonnes réponses')), h('span', null, h('b', null, `+${Math.round(score * 3)}`), h('small', null, 'XP')))),
+          h('div', { class: 'ex-end-stats' }, h('span', null, h('b', null, `${good}/${set.length}`), h('small', null, 'bonnes réponses')))),
         h('div', { class: 'ex-tr-row' }, trBtn('fr')),
         h('ol', { class: 'ex-correction' }, set.map((q, k) => {
           const ok = ans[k] === q.answer;
@@ -634,17 +601,15 @@ function blancScreen(st) {
 
 // ---------- Profil ----------
 function profileScreen(st) {
-  const s = st.state; const r = rankOf(s.xp);
-  const badges = h('ul', { class: 'ex-badges' }, BADGES.map((b, i) => h('li', { class: s.badges[b.id] ? 'got' : '', style: `--i:${i}`, title: b.d },
-    h('span', { class: 'ex-bico', 'aria-hidden': 'true' }, b.icon), h('b', null, b.t), h('small', null, s.badges[b.id] ? new Date(s.badges[b.id]).toLocaleDateString('fr-FR') : b.d))));
-  const notifBtn = h('button', { type: 'button', class: 'ex-btn' + (s.sysNotif ? ' ex-on' : '') }, s.sysNotif ? '🔔 Notifications système activées' : '🔕 Activer les notifications système');
-  notifBtn.addEventListener('click', async () => {
-    if (s.sysNotif) { st.setSysNotif(false); notifBtn.textContent = '🔕 Activer les notifications système'; notifBtn.classList.remove('ex-on'); return; }
-    let perm = 'denied';
-    try { perm = typeof Notification !== 'undefined' ? await Notification.requestPermission() : 'denied'; } catch {}
-    if (perm === 'granted') { st.setSysNotif(true); notifBtn.textContent = '🔔 Notifications système activées'; notifBtn.classList.add('ex-on'); st.notify('info', 'Notifications activées', 'Tu seras prévenu de tes badges et de tes objectifs, même dans un autre onglet.', '🔔'); }
-    else st.notify('info', 'Notifications système indisponibles', 'Ton navigateur les refuse. Les notifications restent visibles dans la cloche 🔔.', '🔕');
-  });
+  const s = st.state; const all = overall(st);
+  // Progression par partie : une barre par partie, regroupées par composante.
+  const partsProg = h('ul', { class: 'ex-profprog' }, PARTS.map((p) => {
+    const pr = st.partProgress(p.id);
+    return h('li', { style: `--c:${p.color}`, ...langAttrs(p.lang) }, h('a', { href: `${BASE}/p/${p.id}` },
+      h('span', { class: 'ex-pos-pi', 'aria-hidden': 'true' }, p.icon),
+      h('span', { class: 'ex-pos-pt' }, h('b', { class: 'ex-title' }, p.short), progBar(pr.ratio, p.short)),
+      h('small', null, `${pr.count}/${pr.levels}`)));
+  }));
   let armed = false;
   const resetBtn = h('button', { type: 'button', class: 'ex-btn ex-danger', onclick: () => {
     if (!armed) { armed = true; resetBtn.textContent = 'Confirmer : tout effacer'; setTimeout(() => { armed = false; resetBtn.textContent = 'Réinitialiser ma progression'; }, 4000); return; }
@@ -652,17 +617,17 @@ function profileScreen(st) {
   } }, 'Réinitialiser ma progression');
   const totalSeen = Object.keys(s.seen).length;
   return [topbar(st, { title: 'Profil', back: BASE }), h('div', { class: 'ex-body' },
-    h('section', { class: 'ex-hero' }, h('div', { class: 'ex-rank' }, h('span', { class: 'ex-rank-ico', 'aria-hidden': 'true' }, r.icon), h('div', null, h('small', null, 'Rang'), h('b', null, r.fr), h('small', null, `${s.xp} XP au total`)))),
+    h('section', { class: 'ex-hero' }, h('div', { class: 'ex-rank ex-overall' }, h('div', null, h('small', null, 'Ma progression'), h('b', null, `${Math.round(all.ratio * 100)} %`),
+      progBar(all.ratio, 'Progression globale'), h('small', null, `${all.done}/${all.total} niveaux terminés`)))),
     h('div', { class: 'ex-statgrid' },
       h('div', null, h('b', null, String(s.answered)), h('small', null, 'réponses')),
-      h('div', null, h('b', null, `${totalSeen}/${QUESTIONS.length}`), h('small', null, 'questions vues')),
-      h('div', null, h('b', null, `🔥 ${s.streak}`), h('small', null, 'jours de suite')),
-      h('div', null, h('b', null, `×${s.bestCombo}`), h('small', null, 'meilleur combo'))),
-    h('h2', { class: 'ex-h2' }, `Badges · ${Object.keys(s.badges).length}/${BADGES.length}`), badges,
+      h('div', null, h('b', null, `${totalSeen}/${QUESTIONS.length}`), h('small', null, 'questions vues'))),
+    h('h2', { class: 'ex-h2' }, 'Progression par partie'),
+    h('section', { class: 'ex-card' }, partsProg),
     h('h2', { class: 'ex-h2' }, 'Réglages'),
     h('section', { class: 'ex-card' }, themePicker()),
     h('section', { class: 'ex-card' }, textSizeControl()),
-    h('div', { class: 'ex-actions col' }, soundBtn(), notifBtn, resetBtn),
+    h('div', { class: 'ex-actions col' }, soundBtn(), resetBtn),
     h('p', { class: 'ex-muted' }, 'Ta progression reste dans ce navigateur, liée à ton pseudo InfoPlay. Sources des questions : dossiers unifiés de préparation à l’examen d’aptitude professionnelle (informatique, secondaire qualifiant).')), bottomNav('profil')];
 }
 
@@ -683,7 +648,7 @@ function bandChip(st, partId, big = false) {
 function positionCard(st) {
   const pos = st.lastPosition;
   if (!pos) return h('a', { class: 'ex-poscard todo', href: BASE + '/diagnostic' },
-    h('span', { class: 'ex-pos-ico', 'aria-hidden': 'true' }, '🧭'),
+    h('span', { class: 'ex-pos-ico', 'aria-hidden': 'true' }, examIcon('screen-diagnostic', '🧭', { size: 44 })),
     h('span', null, h('small', null, 'À faire en premier'), h('b', null, 'Évaluation diagnostique des compétences'), h('small', null, '30 questions de type examen · environ 20 min · repère tes lacunes avant les leçons')),
     h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '›'));
   const lv = levelOfScore(pos.ratio);
@@ -700,7 +665,7 @@ function positionScreen(st, showReport) {
   const intro = () => {
     const prev = st.lastPosition;
     root.replaceChildren(h('section', { class: 'ex-card ex-pos-intro' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, '🧭'),
+      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-diagnostic', '🧭', { size: 72 })),
       h('h2', { tabindex: '-1' }, 'Évaluation diagnostique des compétences'),
       h('p', { class: 'ex-lead' }, 'Avant de commencer les leçons, mesure ton niveau sur l’ensemble de l’épreuve. Le bilan te montre tes lacunes, notion par notion, et réordonne ton parcours.'),
       h('ul', { class: 'ex-plan' },
@@ -710,7 +675,7 @@ function positionScreen(st, showReport) {
       ),
       h('ul', { class: 'ex-rules' },
         h('li', null, 'Questions de type examen, tirées en priorité des QCM « niveau examen 2025 » du qualifiant.'),
-        h('li', null, 'Choisis une réponse puis touche « Question suivante ». Pas de correction pendant l’évaluation, pas d’indice, pas de cœurs.'),
+        h('li', null, 'Choisis une réponse puis touche « Question suivante ». Pas de correction pendant l’évaluation, pas d’indice.'),
         h('li', null, 'Si tu ne sais pas, touche « Je ne sais pas » plutôt que de deviner : le diagnostic sera plus juste.')),
       h('div', { class: 'ex-actions col' },
         h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: run }, prev ? 'Refaire l’évaluation' : 'Commencer l’évaluation'),
@@ -732,7 +697,7 @@ function positionScreen(st, showReport) {
           h('span', { class: 'ex-prog big', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(set.length), 'aria-valuenow': String(i) }, h('i', { style: `--w:${(i / set.length) * 100}%` })),
           textSizeMini(), h('span', { class: 'ex-chip' }, `${i + 1}/${set.length}`)),
         h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
-          h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, `${p.icon} ${groupName[q.part[0]]} · ${p.short}`), h('small', null, q.set === 1 ? (q.lang === 'ar' ? 'نموذج امتحان' : 'type examen 2025') : ''), trBtn(q.lang)),
+          h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${groupName[q.part[0]]} · ${p.short}`), h('small', null, q.set === 1 ? (q.lang === 'ar' ? 'نموذج امتحان' : 'type examen 2025') : ''), trBtn(q.lang)),
           h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, dunno, examNote(q)),
         h('footer', { class: 'ex-foot' }, nextBtn)));
       root.querySelector('.ex-q')?.focus({ preventScroll: true });
@@ -743,7 +708,6 @@ function positionScreen(st, showReport) {
       res.minutes = Math.max(1, Math.round((Date.now() - t0) / 60000));
       st.positionDone(res, res.missed);
       audio.play(res.ratio >= 0.6 ? 'complete' : 'success');
-      if (res.ratio >= 0.6) celebrate();
       report(res, set, answers);
     };
     show();
@@ -754,26 +718,27 @@ function positionScreen(st, showReport) {
     const bar = (ratio, band) => h('span', { class: 'ex-mbar ex-band-' + band }, h('i', { style: `--w:${Math.round(ratio * 100)}%` }));
     const groupsEl = h('div', { class: 'ex-pos-groups' }, ['D', 'M', 'A'].map((g) => {
       const v = res.groups[g]; if (!v) return null; const b = bandOf(v.ratio);
-      return h('div', { class: 'ex-pos-g' }, h('b', null, groupName[g]), bar(v.ratio, b.id), h('small', null, `${v.ok}/${v.n} · ${b.fr}`));
+      return h('div', { class: 'ex-pos-g' }, h('b', { class: 'ex-title' }, groupName[g]), bar(v.ratio, b.id), h('small', null, `${v.ok}/${v.n} · ${b.fr}`));
     }));
     const partsEl = h('ol', { class: 'ex-pos-parts' }, PARTS.map((p) => {
       const r = res.parts[p.id]; if (!r) return null;
       return h('li', { style: `--c:${p.color}` }, h('a', { href: `${BASE}/p/${p.id}`, ...langAttrs(p.lang) },
-        h('span', { class: 'ex-pos-pi', 'aria-hidden': 'true' }, p.icon),
-        h('span', { class: 'ex-pos-pt' }, h('b', null, p.title), bar(r.ok / r.n, r.band)),
+        h('span', { class: 'ex-pos-pi', 'aria-hidden': 'true' }, examIcon(`part-${p.id}`, p.icon, { size: 36 })),
+        h('span', { class: 'ex-pos-pt' }, h('b', { class: 'ex-title' }, p.title), bar(r.ok / r.n, r.band)),
         h('span', { class: `ex-band ex-band-${r.band}` }, `${r.ok}/${r.n} · ${BAND_LABEL[p.lang][r.band]}`)));
     }));
     const gapsEl = res.gaps.length ? h('ul', { class: 'ex-gaps' }, res.gaps.map((g) => {
       const p = partById(g.part);
       return h('li', { ...langAttrs(g.lang), style: `--c:${p.color}` }, h('details', null,
-        h('summary', null, h('span', { class: 'ex-tagp' }, `${p.icon} ${p.short}`), h('b', null, conceptTitle(g.id, g.lang), trLine(conceptTitle(g.id, g.lang), g.lang)), g.unknown ? h('small', { class: 'ex-muted' }, g.lang === 'ar' ? ' · لا أعرف' : ' · « je ne sais pas »') : null),
+        h('summary', null, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('b', { class: 'ex-title' }, conceptTitle(g.id, g.lang)), g.unknown ? h('small', { class: 'ex-muted' }, g.lang === 'ar' ? ' · لا أعرف' : ' · « je ne sais pas »') : null),
         h('p', null, g.why, trLine(g.why, g.lang)), exampleBox(g.ex, g.lang), h('p', { class: 'ex-src' }, '📚 ', g.src),
         h('a', { class: 'ex-btn', href: `${BASE}/p/${g.part}/lecon` }, g.lang === 'ar' ? 'مراجعة الدرس' : 'Revoir la leçon')));
     })) : h('p', { class: 'ex-muted' }, 'Aucune notion ratée : bravo !');
     const pathEl = res.path.length ? h('ol', { class: 'ex-reco' }, res.path.map((id, k) => {
       const p = partById(id); const r = res.parts[id];
       return h('li', { style: `--c:${p.color};--i:${k}` }, h('span', { class: 'ex-reco-n' }, String(k + 1)),
-        h('span', { class: 'ex-reco-t', ...langAttrs(p.lang) }, h('b', null, p.title), h('small', null, BAND_LABEL[p.lang][r.band])),
+        examIcon(`part-${p.id}`, null, { size: 24 }),
+        h('span', { class: 'ex-reco-t', ...langAttrs(p.lang) }, h('b', { class: 'ex-title' }, p.title), h('small', null, BAND_LABEL[p.lang][r.band])),
         h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${id}/lecon` }, p.lang === 'ar' ? 'ابدأ' : 'Commencer'));
     })) : h('p', { class: 'ex-muted' }, 'Toutes les parties sont maîtrisées : entraîne-toi avec les niveaux et l’examen blanc.');
     const correction = set ? h('details', { class: 'ex-card ex-pos-corr' }, h('summary', null, h('b', null, `Correction des ${set.length} questions`)), h('div', { class: 'ex-tr-row' }, trBtn('fr')),
@@ -789,7 +754,7 @@ function positionScreen(st, showReport) {
     const first = res.path[0];
     root.replaceChildren(
       h('section', { class: 'ex-pos-hero' },
-        h('span', { class: 'ex-end-badge', 'aria-hidden': 'true' }, lv.icon),
+        h('span', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-diagnostic', lv.icon, { size: 64 })),
         h('div', null, h('small', null, 'Ton niveau'), h('h2', { tabindex: '-1' }, lv.fr),
           h('p', { class: 'ex-pos-score' }, h('b', null, `${res.score}/20`), ` · ${res.ok}/${res.total} bonnes réponses` + (res.unknown ? ` · ${res.unknown} « je ne sais pas »` : '') + (res.minutes ? ` · ${res.minutes} min` : '')),
           h('p', null, lv.text))),
@@ -855,7 +820,6 @@ export function examenScreen(q, pid) {
     return main;
   }
   const st = storeFor(pid || 'invite');
-  if (!greeted) { greeted = true; st.greet(); }
   const sub = q.slice(1);
   let view;
   const p = sub[0] === 'p' ? partById(sub[1]) : null;
