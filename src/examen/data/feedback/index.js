@@ -4,6 +4,7 @@
 // La case de la bonne réponse contient sa justification ; chaque autre case explique pourquoi l'option est fausse
 // SANS révéler la bonne réponse (ce message s'affiche dès le premier essai). Annales : '' quand annales-coach.js
 // a déjà un message pour l'option.
+import F_A_playlist from './A-playlist.js';
 import F_A1 from './A1.js';
 import F_A2A3 from './A2A3.js';
 import F_A4A5A6 from './A4A5A6.js';
@@ -22,4 +23,4 @@ import F_M3a from './M3a.js';
 import F_M3b from './M3b.js';
 import F_M4 from './M4.js';
 import F_annales from './annales.js';
-export const FEEDBACK_QCM = Object.assign({}, F_A1, F_A2A3, F_A4A5A6, F_A7, F_D1a, F_D1b, F_D2a, F_D2b, F_D3a, F_D3b, F_D4a, F_D4b, F_M1, F_M2, F_M3a, F_M3b, F_M4, F_annales);
+export const FEEDBACK_QCM = Object.assign({}, F_A_playlist, F_A1, F_A2A3, F_A4A5A6, F_A7, F_D1a, F_D1b, F_D2a, F_D2b, F_D3a, F_D3b, F_D4a, F_D4b, F_M1, F_M2, F_M3a, F_M3b, F_M4, F_annales);

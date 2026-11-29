@@ -102,6 +102,23 @@ const BUILDERS = {
     return h('div', { class: 'ex-vs' }, col(v.a, 'a'), h('span', { class: 'ex-vs-mid', 'aria-hidden': 'true' }, 'VS'), col(v.b, 'b'));
   },
 
+  // Fiche d'une théorie : une ligne par rubrique (conception de l'apprentissage, pionniers, principes, concepts clés).
+  // Chaque ligne est lisible directement ; la toucher ouvre son explication détaillée.
+  theory(v, item) {
+    return h('div', { class: 'ex-th' }, v.rows.map(([label, text, detail], i) => item('ex-th-row', i, label, detail || (Array.isArray(text) ? text.join('، ') : text),
+      h('span', { class: 'ex-th-k' }, label),
+      h('span', { class: 'ex-th-v' }, Array.isArray(text) ? text.map((t) => h('span', { class: 'ex-th-chip' }, t)) : text))));
+  },
+
+  // Tableau comparatif : une ligne par théorie, une colonne par rubrique ; défile horizontalement sur téléphone.
+  compare(v, item) {
+    return h('div', { class: 'ex-cmp-wrap' }, h('table', { class: 'ex-cmp' },
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, v.head || ''), v.cols.map((c) => h('th', { scope: 'col' }, c)))),
+      h('tbody', null, v.rows.map(([name, ...cells], i) => h('tr', { style: `--i:${i}` },
+        h('th', { scope: 'row' }, item('ex-cmp-name', i, name, v.cols.map((c, j) => `${c} : ${cells[j]}`).join(' • '), name)),
+        cells.map((c) => h('td', null, c)))))));
+  },
+
   grid(v, item, { cardId }) {
     return h('div', { class: 'ex-grid' }, v.items.map(([ico, l, d], i) => {
       const el = item('ex-tile', i, l, d, h('span', { class: 'ex-tile-in' },

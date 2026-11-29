@@ -1016,3 +1016,16 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
   margin: .75rem auto;
   border-radius: 1rem;
 }
+
+/* Fiche d'une théorie (rubriques en lignes) et tableau comparatif des théories. */
+.ex-th{display:grid;gap:8px}
+.ex-th-row{display:grid;grid-template-columns:minmax(92px,30%) 1fr;gap:10px;align-items:start;width:100%;text-align:start;padding:10px 12px;border-radius:12px;background:var(--ex-card);box-shadow:0 2px 0 var(--ex-line);opacity:0;animation:ex-slidel .4s forwards;animation-delay:calc(var(--i) * 140ms)}
+.ex-th-k{font-weight:800;color:var(--c);font-size:.86rem;line-height:1.3}
+.ex-th-v{font-size:.88rem;line-height:1.45;display:flex;flex-wrap:wrap;gap:6px}
+.ex-th-chip{padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 12%,var(--ex-card));border:1px solid color-mix(in srgb,var(--c) 30%,transparent);font-weight:700;font-size:.82rem}
+.ex-cmp-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;box-shadow:0 2px 0 var(--ex-line)}
+.ex-cmp{border-collapse:collapse;min-width:640px;width:100%;background:var(--ex-card);font-size:.8rem;line-height:1.35}
+.ex-cmp th,.ex-cmp td{padding:8px 10px;border-bottom:1px solid var(--ex-line);vertical-align:top;text-align:start}
+.ex-cmp thead th{background:var(--c);color:#fff;font-weight:800;position:sticky;top:0}
+.ex-cmp tbody th{background:color-mix(in srgb,var(--c) 10%,var(--ex-card));white-space:nowrap}
+.ex-cmp-name{font:inherit;font-weight:800;color:var(--c);background:none;border:0;padding:0;cursor:pointer;text-align:start}

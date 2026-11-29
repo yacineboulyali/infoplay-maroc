@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GROUPS, PARTS } from '../src/examen/data/parts.js';
 import { EXAMEN_ICONS } from '../src/examen/data/examen-icons.js';
-import { examCardId } from '../src/examen/icon.js';
+import { examCardImg } from '../src/examen/icon.js';
 
 const root = new URL('../', import.meta.url);
 test('L’inventaire des illustrations correspond aux composants réels du module', () => {
@@ -12,7 +12,8 @@ test('L’inventaire des illustrations correspond aux composants réels du modul
   for (const part of PARTS) {
     expected.add(`part-${part.id}`);
     for (const [index, card] of part.lesson.entries()) {
-      const id = examCardId(part.id, index);
+      const id = examCardImg(part, index);
+      if (!id) continue; // carte sans illustration (ajoutée après la production des images)
       expected.add(id);
       if (card.v.type === 'grid') {
         card.v.items.forEach((_, tile) => expected.add(`tile-${id.slice(5)}-${tile + 1}`));

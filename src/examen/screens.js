@@ -1,7 +1,7 @@
 // Module « Examen professionnel » : interface mobile first, sobre (seules des barres de progression,
 // sans XP, cœurs, combos, séries, rangs ni badges), feedback en feuille glissant du bas. Routes : #/examen/…
 import { h } from '../utils/dom.js';
-import { examCardId, examIcon } from './icon.js';
+import { examCardImg, examIcon } from './icon.js';
 import { audio } from '../audio/audio.js';
 import { GROUPS, PARTS, partById } from './data/parts.js';
 import {
@@ -231,10 +231,10 @@ function lessonPlayer(st, p) {
       h('article', { class: 'ex-card ex-lcard', key: i },
         h('div', { class: 'ex-eyebrow-row' }, h('small', { class: 'ex-eyebrow' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short} · ${i + 1}/${p.lesson.length}`), trBtn(p.lang)),
         h('h2', { tabindex: '-1' }, card.t),
-        examIcon(examCardId(p.id, i), null, { size: 512, scene: true }),
+        examIcon(examCardImg(p, i), null, { size: 512, scene: true }),
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
         keysBox(card.keys, p.lang),
-        visual(card.v, { color: p.color, lang: p.lang, cardId: examCardId(p.id, i) }),
+        visual(card.v, { color: p.color, lang: p.lang, cardId: examCardImg(p, i) || null }),
         exampleBox(LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe'),
         h('aside', { class: 'ex-fact' }, h('span', { 'aria-hidden': 'true' }, '📚'), h('div', null, h('p', null, card.fact.t, trLine(card.fact.t, p.lang)), h('small', null, card.fact.src))),
         h('section', { class: 'ex-check' }, h('h3', null, p.lang === 'ar' ? '⚡ تحدٍّ سريع' : '⚡ Mini-défi'), h('p', null, card.check.q, qPill(card.check.q, ord.map((k) => card.check.o[k]), p.lang)), choices, why)),

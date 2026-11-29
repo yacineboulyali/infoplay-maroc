@@ -1,6 +1,9 @@
 // Moteur du module « Examen professionnel » : banque de questions, feedbacks, progression ludique.
 // Aucune dépendance au DOM : testable sous Node.
-import { QCM } from './data/qcm.js';
+import { QCM as QCM_BASE } from './data/qcm.js';
+import { QCM_PLAYLIST } from './data/qcm-playlist.js';
+// Banque d'origine puis QCM issus de la playlist (série 3) : les identifiants existants ne bougent pas.
+const QCM = [...QCM_BASE, ...QCM_PLAYLIST];
 import { ANNALES } from './data/annales.js';
 import { ANNALES_COACH } from './data/annales-coach.js';
 import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025, CONCOURS_2024_OCT, CONCOURS_2024_FEB, CONCOURS_2024_APR, PRIMAIRE_2024, APTITUDE_2024 } from './data/annales-concours.js';
