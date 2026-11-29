@@ -2,6 +2,18 @@
 // sans XP, cœurs, combos, séries, rangs ni badges), feedback en feuille glissant du bas. Routes : #/examen/…
 import { h } from '../utils/dom.js';
 import { examCardImg, examIcon } from './icon.js';
+import { simPlayer } from './sim.js';
+import { SIMS } from './data/sims/index.js';
+
+// Explication pas à pas de la carte : l'illustration ouvre la simulation (étape d'accroche), puis les étapes animées.
+// Sans simulation, la carte garde son illustration seule.
+function lessonSim(p, i, card) {
+  const img = examIcon(examCardImg(p, i), null, { size: 512, scene: true });
+  const sim = SIMS[`${p.id}:${card.t}`];
+  if (!sim) return img;
+  const cover = img && typeof img !== 'string' ? { node: img, c: card.p } : null;
+  return simPlayer(sim, { color: p.color, lang: p.lang, cover, title: card.t });
+}
 import { audio } from '../audio/audio.js';
 import { GROUPS, PARTS, partById } from './data/parts.js';
 import {
@@ -231,7 +243,7 @@ function lessonPlayer(st, p) {
       h('article', { class: 'ex-card ex-lcard', key: i },
         h('div', { class: 'ex-eyebrow-row' }, h('small', { class: 'ex-eyebrow' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short} · ${i + 1}/${p.lesson.length}`), trBtn(p.lang)),
         h('h2', { tabindex: '-1' }, card.t),
-        examIcon(examCardImg(p, i), null, { size: 512, scene: true }),
+        lessonSim(p, i, card),
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
         keysBox(card.keys, p.lang),
         visual(card.v, { color: p.color, lang: p.lang, cardId: examCardImg(p, i) || null }),
