@@ -3,6 +3,7 @@
 import { h } from '../utils/dom.js';
 import { examCardImg, examIcon } from './icon.js';
 import { simPlayer } from './sim.js';
+import { PART_LARGE } from './data/examen-parts-lg.js';
 import { SIMS } from './data/sims/index.js';
 
 // Explication pas à pas de la carte : l'illustration ouvre la simulation (étape d'accroche), puis les étapes animées.
@@ -160,12 +161,19 @@ function hub(st) {
     h('a', { class: 'ex-qk', href: BASE + '/blanc' }, h('span', { 'aria-hidden': 'true' }, examIcon('screen-blanc', '📜', { size: 28 })), h('b', null, s.blanc[0] ? `${s.blanc[0].score}/20` : '—'), h('small', null, 'examen blanc')));
   const groups = GROUPS.map((g) => h('section', { class: 'ex-group', ...langAttrs(g.lang) },
     h('header', null, h('span', { class: 'ex-gico', 'aria-hidden': 'true' }, examIcon(`group-${g.id}`, g.icon, { size: 40 })), h('div', null, h('h2', null, g.title), h('p', null, g.sub, trLine(g.sub, g.lang))), trBtn(g.lang)),
-    h('ol', { class: 'ex-parts' }, PARTS.filter((p) => p.group === g.id).map((p, i) => {
-      const pr = st.partProgress(p.id);
-      return h('li', { style: `--i:${i}` }, h('a', { class: 'ex-part' + (pr.done ? ' done' : ''), href: `${BASE}/p/${p.id}`, style: `--c:${p.color}` },
-        h('span', { class: 'ex-pico' }, ring(pr.ratio, 58, 6, examIcon(`part-${p.id}`, p.icon, { size: 44 }))),
-        h('span', { class: 'ex-pmeta' }, h('b', { class: 'ex-title' }, p.title), h('small', null, `${pr.lesson ? '📖 ✓' : '📖'} · ${pr.count}/${pr.levels} niveaux`), progBar(pr.ratio), bandChip(st, p.id)),
-        h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, g.lang === 'ar' ? '‹' : '›')));
+    // Grille de grandes cartes : l'illustration domine, puis le nom, l'avancement et le statut du diagnostic.
+    h('ol', { class: 'ex-pgrid' }, PARTS.filter((p) => p.group === g.id).map((p, i) => {
+      const pr = st.partProgress(p.id); const ar = p.lang === 'ar';
+      const src = PART_LARGE[`part-${p.id}`];
+      return h('li', { style: `--i:${i}` }, h('a', { class: 'ex-pcard' + (pr.done ? ' done' : ''), href: `${BASE}/p/${p.id}`, style: `--c:${p.color}`, ...langAttrs(p.lang) },
+        h('span', { class: 'ex-pcard-img' },
+          src ? h('img', { src, alt: '', loading: 'lazy', decoding: 'async', width: 512, height: 512 }) : h('span', { class: 'ex-pcard-emo', 'aria-hidden': 'true' }, p.icon),
+          pr.done ? h('span', { class: 'ex-pcard-done', 'aria-label': ar ? 'منجز' : 'Terminé' }, '✓') : null),
+        h('span', { class: 'ex-pcard-body' },
+          h('b', { class: 'ex-title' }, p.title),
+          h('small', null, `${pr.lesson ? '📖 ✓ · ' : ''}${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`),
+          progBar(pr.ratio, p.short),
+          bandChip(st, p.id))));
     }))));
   // Mobile : une seule colonne. Ordinateur et grande tablette : tableau de bord à gauche, parcours à droite.
   // Mobile : une colonne. Ordinateur : bandeau « candidat » + diagnostic en haut, leçons en grille dessous.

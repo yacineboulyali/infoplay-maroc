@@ -1100,3 +1100,25 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 @keyframes ex-sim-draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
 @keyframes ex-sim-fill{from{width:0}}
 @media (prefers-reduced-motion:reduce){.ex-sim *{animation:none!important}.ex-arr{stroke-dashoffset:0!important}}
+
+/* ===== Accueil : parties en grille de grandes cartes illustrées ===== */
+.ex-pgrid{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ex-pgrid li{animation:ex-in .45s both;animation-delay:calc(var(--i) * 60ms);min-width:0}
+.ex-pcard{display:flex;flex-direction:column;height:100%;border-radius:16px;overflow:hidden;background:var(--ex-card);text-decoration:none;color:inherit;
+  border:2px solid color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 35%,var(--ex-line));transition:transform .15s,box-shadow .15s}
+.ex-pcard:hover{transform:translateY(-3px);box-shadow:0 7px 0 color-mix(in srgb,var(--c) 45%,var(--ex-line))}
+.ex-pcard:active{transform:translateY(2px)}
+.ex-pcard:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.ex-pcard-img{position:relative;display:block;aspect-ratio:1;background:#fffaf0;border-bottom:2px solid color-mix(in srgb,var(--c) 18%,transparent)}
+.ex-pcard-img img{display:block;width:100%;height:100%;object-fit:cover}
+.ex-pcard-emo{position:absolute;inset:0;display:grid;place-items:center;font-size:3rem}
+.ex-pcard-done{position:absolute;top:8px;inset-inline-end:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.ex-pcard.done .ex-pcard-img img{opacity:.92}
+.ex-pcard-body{display:grid;gap:5px;padding:10px 12px 12px;align-content:start;flex:1}
+.ex-pcard-body b{font-size:.95rem;line-height:1.25}
+.ex-pcard-body small{color:var(--ex-mut);font-size:.76rem}
+.ex-pcard-body .ex-prog{height:7px;background:var(--ex-line)}
+.ex-pcard-body .ex-prog i{background:var(--c)}
+.ex-pcard-body .ex-band{justify-self:start}
+@media (min-width:700px){.ex-pgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media (min-width:1100px){.ex-pgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.ex-pcard-body b{font-size:1rem}}
