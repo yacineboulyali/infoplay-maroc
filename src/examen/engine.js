@@ -8,6 +8,7 @@ import { ANNALES } from './data/annales.js';
 import { ANNALES_COACH } from './data/annales-coach.js';
 import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025, CONCOURS_2024_OCT, CONCOURS_2024_FEB, CONCOURS_2024_APR, PRIMAIRE_2024, APTITUDE_2024 } from './data/annales-concours.js';
 import { PARTS, partById } from './data/parts.js';
+import { SITUATIONS_2025, SITUATIONS_2025_A, SITUATIONS_OPEN } from './data/annales-situations.js';
 import { CONCEPTS_FR, DEFAULT_FR } from './data/concepts-fr.js';
 import { NOTIONS_FR, CONCEPT_OF } from './data/notions-fr.js';
 import { conceptTitle } from './data/concept-titles.js';
@@ -32,8 +33,10 @@ const VF = { fr: ['Vrai', 'Faux'], ar: ['صحيح', 'خطأ'] };
 const annalesNum = {};
 // Accompagnement propre à chaque question d'annales (indices progressifs, feedback par option) : data/annales-coach.js.
 const coachOf = (q) => ANNALES_COACH.find((c) => q.startsWith(c.m)) || null;
+// Langue d'une partie : celle déclarée dans parts.js (A et S en arabe, D et M en français).
+const langOf = (p) => (partById(p)?.lang === 'ar' ? 'ar' : 'fr');
 const ANNALES_Q = ANNALES.map(({ p, t, ex, q, o, a, j }, i) => {
-  const lang = p[0] === 'A' ? 'ar' : 'fr'; const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
+  const lang = langOf(p); const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
   return { id: `${p}-${ANNALES_SET}-${num}-a${i}`, part: p, set: ANNALES_SET, num, type: t, exam: ex, year: +ex.slice(0, 4), q,
     options: t === 'vf' ? VF[lang] : o, answer: t === 'vf' ? (a ? 0 : 1) : a, just: j || '', lang, coach: coachOf(q), fbw: FEEDBACK_QCM[`${p}-${ANNALES_SET}-${num}`] || null };
 });
@@ -46,6 +49,8 @@ const EDU = [
   // Annales 2024 tirées des sujets : ajoutées en fin de liste pour garder stables les identifiants existants.
   ...[...CONCOURS_2024_OCT, ...CONCOURS_2024_FEB, ...CONCOURS_2024_APR, ...PRIMAIRE_2024].map((x) => ({ ...x, contest: true })),
   ...APTITUDE_2024.map((x) => ({ ...x, contest: false })),
+  // 2e test « دراسة وضعية أو وضعيات مهنية » (qualifiant) : 2025 Q1-Q60, puis 2022-2024 (data/annales-situations.js).
+  ...[...SITUATIONS_2025, ...SITUATIONS_2025_A, ...SITUATIONS_OPEN].map((x) => ({ ...x, contest: false })),
 ];
 ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest }, i) => {
   const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
@@ -56,7 +61,7 @@ ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest }, i) =
 // réponse contient sa justification, les autres expliquent pourquoi l'option est fausse sans donner la réponse.
 export const QUESTIONS = [...QCM.map(([part, set, num, q, options, answer, just], i) => {
   const fbw = FEEDBACK_QCM[`${part}-${set}-${num}`] || null;
-  return { id: `${part}-${set}-${num}-${i}`, part, set, num, type: 'qcm', q, options, answer, just: just || fbw?.[answer] || '', lang: part[0] === 'A' ? 'ar' : 'fr', fbw };
+  return { id: `${part}-${set}-${num}-${i}`, part, set, num, type: 'qcm', q, options, answer, just: just || fbw?.[answer] || '', lang: langOf(part), fbw };
 }), ...ANNALES_Q];
 export const isAnnales = (q) => q.set === ANNALES_SET;
 export const letters = (lang) => (lang === 'ar' ? LETTERS_AR : LETTERS_FR);
@@ -69,7 +74,8 @@ const chunk = (qs) => {
   return out;
 };
 // ---------- Difficulté : les niveaux vont du plus facile au plus difficile ----------
-const NONE_RE = /^aucune de ces|^لا شيء مما سبق/i;
+// « Aucune de ces réponses » et ses formes arabes (« لا شيء مما سبق », « جميع الاختيارات المقترحة … خاطئة » des sujets).
+const NONE_RE = /^aucune de ces|^لا شيء مما سبق|^جميع (الاختيارات|الأجوبة)( السابقة)? المقترحة/i;
 const words = (q, s) => new Set((q.lang === 'ar' ? normAr(s) : normFr(s)).replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter((w) => w.length > 2));
 const jaccard = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n / (a.size + b.size - n || 1); };
 const diffCache = new Map();
@@ -150,7 +156,7 @@ export function distractorOf(q, index) {
   const t = norm(q.lang, q.options[index]).trim();
   return list.find((d) => d.re.test(t)) || null;
 }
-const isNone = (q, i) => (q.lang === 'ar' ? /^لا شيء مما سبق/.test(q.options[i]) : /^aucune de ces/i.test(q.options[i]));
+const isNone = (q, i) => NONE_RE.test(q.options[i] || '');
 
 // ---------- Ordre aléatoire à chaque tentative ----------
 /** Copie mélangée d'une liste (Fisher-Yates). */
@@ -186,7 +192,7 @@ const T = {
     reveal: 'الجواب الصحيح',
     retry: 'أعد قراءة السؤال وقارن الاقتراحات المتبقية. يمكنك طلب تلميح.',
     off: 'هذا الاقتراح لا يجيب عن جوهر السؤال: حدد أولا المفهوم المقصود في نص السؤال.',
-    none: 'لا يوجد اقتراح صحيح بين أ و د، لذلك الجواب «لا شيء مما سبق».',
+    none: 'لا يوجد اقتراح صحيح بين أ و د، لذلك الجواب هو الاختيار الأخير (هـ).',
     elim: (l, o, lab) => `استبعد أولا ${l}) «${o}»: ${lab}.`,
   },
 };
@@ -314,6 +320,7 @@ export const BADGES = [
   { id: 'group-D', icon: '🎯', t: 'Didacticien', d: 'Terminer toutes les parties de didactique.' },
   { id: 'group-M', icon: '💻', t: 'Maître du programme', d: 'Terminer les quatre modules du TC.' },
   { id: 'group-A', icon: '🧠', t: 'عالم التربية', d: 'إنهاء كل محاور علوم التربية.' },
+  { id: 'group-S', icon: '🔎', t: 'محلل الوضعيات', d: 'إنهاء كل محاور دراسة الوضعيات المهنية.' },
   { id: 'blanc70', icon: '📜', t: 'Prêt pour le jour J', d: 'Obtenir au moins 14/20 à l’examen blanc.' },
 ];
 

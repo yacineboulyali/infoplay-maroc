@@ -186,5 +186,11 @@ export const EXAMEN_ICONS = {
   "screen-blanc-mid": "images/examen-icons/screen-blanc-mid.webp",
   "screen-blanc-low": "images/examen-icons/screen-blanc-low.webp",
   "screen-diagnostic": "images/examen-icons/screen-diagnostic.webp",
-  "screen-empty-review": "images/examen-icons/screen-empty-review.webp"
+  "screen-empty-review": "images/examen-icons/screen-empty-review.webp",
+  "group-S": "images/examen-icons/group-S.webp",
+  "part-S1": "images/examen-icons/part-S1.webp",
+  "part-S2": "images/examen-icons/part-S2.webp",
+  "part-S3": "images/examen-icons/part-S3.webp",
+  "part-S4": "images/examen-icons/part-S4.webp",
+  "part-S5": "images/examen-icons/part-S5.webp"
 };

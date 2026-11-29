@@ -3,6 +3,7 @@
 // du tronc commun (ou de la vie de l'établissement pour les sciences de l'éducation).
 
 import { LESSON_A1, LESSON_A2, LESSON_A3, LESSON_A7 } from './lesson-a.js';
+import { LESSON_S1, LESSON_S2, LESSON_S3, LESSON_S4, LESSON_S5 } from './lesson-s.js';
 
 export const LESSON_EXAMPLES = {
   D1: [
@@ -103,4 +104,9 @@ export const LESSON_EXAMPLES = {
     'تلميذ يجد صعوبة في استعمال الفأرة: يُسمح له باختصارات لوحة المفاتيح ويُوضع قرب مصدر الضوء، والهدف (إنشاء الجدول) لم يتغير.',
   ],
   A7: LESSON_A7.map((c) => c.ex),
+  S1: LESSON_S1.map((c) => c.ex),
+  S2: LESSON_S2.map((c) => c.ex),
+  S3: LESSON_S3.map((c) => c.ex),
+  S4: LESSON_S4.map((c) => c.ex),
+  S5: LESSON_S5.map((c) => c.ex),
 };

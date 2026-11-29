@@ -178,4 +178,4 @@ export const CONCEPTS_AR = [
     src: 'Scriven, M. (1967). The methodology of evaluation ؛ Hadji, C. (1989). L’évaluation, règles du jeu. ESF.' },
 ];
 
-export const DEFAULT_AR = { A1: 'multi', A2: 'lewin', A3: 'decision', A4: 'vie', A5: 'orientation', A6: 'inclusion', A7: 'typesEval' };
+export const DEFAULT_AR = { A1: 'multi', A2: 'lewin', A3: 'decision', A4: 'vie', A5: 'orientation', A6: 'inclusion', A7: 'typesEval', S1: 'vie', S2: 'vie', S3: 'typesEval', S4: 'vie', S5: 'decision' };

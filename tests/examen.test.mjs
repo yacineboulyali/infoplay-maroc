@@ -1,7 +1,7 @@
 // Module « Examen professionnel » : banque de QCM, leçons, feedbacks et progression ludique.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QUESTIONS, levelsOf, annalesStart, isAnnales, conceptFor, hintFor, correctFeedback, wrongFeedback, createExamStore, blancSet, XP, HEARTS } from '../src/examen/engine.js';
+import { QUESTIONS, levelsOf, annalesStart, isAnnales, conceptFor, hintFor, correctFeedback, wrongFeedback, createExamStore, blancSet, shuffled, XP, HEARTS } from '../src/examen/engine.js';
 import { PARTS, GROUPS } from '../src/examen/data/parts.js';
 
 const memory = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
@@ -28,7 +28,7 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
   for (const q of ann) {
     assert.ok(PARTS.some((p) => p.id === q.part), q.id);
     assert.ok(q.just, 'justification : ' + q.id);
-    assert.equal(q.lang, q.part[0] === 'A' ? 'ar' : 'fr', q.id);
+    assert.equal(q.lang, PARTS.find((p) => p.id === q.part).lang, q.id);
   }
   // Les 46 QCM retenus de 2025 (Q21-Q70 sauf Q50, Q55, Q57, Q61), chacun une seule fois.
   const q25 = ann.filter((q) => !q.contest && /^2025 · Q\d+$/.test(q.exam)).map((q) => +q.exam.split('Q')[1]);
@@ -78,9 +78,9 @@ test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’an
   }
 });
 
-test('examen : 15 parties, chacune avec leçon, mini-défis valides et niveaux', () => {
-  assert.equal(PARTS.length, 15);
-  assert.deepEqual(GROUPS.map((g) => g.id), ['D', 'M', 'A']);
+test('examen : 20 parties, chacune avec leçon, mini-défis valides et niveaux', () => {
+  assert.equal(PARTS.length, 20);
+  assert.deepEqual(GROUPS.map((g) => g.id), ['D', 'M', 'A', 'S']);
   for (const p of PARTS) {
     assert.ok(p.lesson.length >= 2, p.id);
     for (const c of p.lesson) {
@@ -337,4 +337,27 @@ test('examen : chaque question a un feedback rédigé pour la bonne réponse et 
       if (right.length > 14 && !/^aucune|^لا شيء/.test(right)) assert.ok(!norm(m).includes(right), `message qui révèle la réponse : ${q.id} #${i}`);
     }
   }
+});
+
+test('دراسة وضعيات مهنية : annales 2022-2025 du qualifiant, chacune avec son année, ses indices et ses feedbacks', () => {
+  const sit = QUESTIONS.filter((q) => / · تأهيلي$/.test(q.exam || ''));
+  assert.equal(sit.length, 86);
+  for (const y of [2022, 2023, 2024, 2025]) assert.ok(sit.some((q) => q.year === y), 'session ' + y);
+  // Les 60 QCM du livret 2025, chacun une seule fois.
+  const n25 = sit.filter((q) => q.year === 2025).map((q) => +q.exam.match(/Q(\d+)/)[1]);
+  assert.deepEqual([...n25].sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i + 1));
+  for (const q of sit) {
+    assert.ok(!q.contest && isAnnales(q) && q.lang === 'ar' && q.type === 'qcm' && q.options.length === 5, q.id);
+    assert.ok(/^20(22|23|24|25) · (Q\d+ · وضعيات|notion de Q\d) · تأهيلي$/.test(q.exam), q.id + ' ' + q.exam);
+    assert.ok(q.coach.h.length === 2 && q.coach.k && q.just, q.id);
+    q.options.forEach((_, i) => { if (i !== q.answer) assert.ok(q.coach.w[i], `feedback manquant : ${q.id} #${i}`); });
+    // Comme dans le sujet, « جميع الاختيارات المقترحة أعلاه خاطئة » reste la 5e option après mélange.
+    assert.equal(shuffled(q).options[4], q.options[4], 'E en dernier : ' + q.id);
+  }
+  // Groupe S : cinq parties en arabe, chacune avec des annales.
+  const S = PARTS.filter((p) => p.group === 'S');
+  assert.deepEqual(S.map((p) => p.id), ['S1', 'S2', 'S3', 'S4', 'S5']);
+  for (const p of S) { assert.equal(p.lang, 'ar'); assert.ok(annalesStart(p.id) >= 0, p.id); }
+  // Les parties existantes nourries par les sujets portent la mention dans leur titre.
+  for (const id of ['A3', 'A4', 'A6']) assert.ok(PARTS.find((p) => p.id === id).title.endsWith('· وضعيات مهنية'), id);
 });

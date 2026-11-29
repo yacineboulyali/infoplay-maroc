@@ -15,4 +15,9 @@ export const PART_LARGE = {
   'part-M2': 'images/examen-icons/part-M2-lg.webp',
   'part-M3': 'images/examen-icons/part-M3-lg.webp',
   'part-M4': 'images/examen-icons/part-M4-lg.webp',
+  'part-S1': 'images/examen-icons/part-S1-lg.webp',
+  'part-S2': 'images/examen-icons/part-S2-lg.webp',
+  'part-S3': 'images/examen-icons/part-S3-lg.webp',
+  'part-S4': 'images/examen-icons/part-S4-lg.webp',
+  'part-S5': 'images/examen-icons/part-S5-lg.webp',
 };
