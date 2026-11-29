@@ -13,6 +13,7 @@ import { DISTRACTORS_FR, DISTRACTORS_AR } from './data/distractors.js';
 import { EXAMPLES_FR } from './data/examples-fr.js';
 import { EXAMPLES_AR } from './data/examples-ar.js';
 import { trAr } from './i18n.js';
+import { FEEDBACK_QCM } from './data/feedback/index.js';
 
 export const LEVEL_SIZE = 8;          // questions par niveau
 export const HEARTS = 5;              // vies par niveau
@@ -31,7 +32,7 @@ const coachOf = (q) => ANNALES_COACH.find((c) => q.startsWith(c.m)) || null;
 const ANNALES_Q = ANNALES.map(({ p, t, ex, q, o, a, j }, i) => {
   const lang = p[0] === 'A' ? 'ar' : 'fr'; const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
   return { id: `${p}-${ANNALES_SET}-${num}-a${i}`, part: p, set: ANNALES_SET, num, type: t, exam: ex, year: +ex.slice(0, 4), q,
-    options: t === 'vf' ? VF[lang] : o, answer: t === 'vf' ? (a ? 0 : 1) : a, just: j || '', lang, coach: coachOf(q) };
+    options: t === 'vf' ? VF[lang] : o, answer: t === 'vf' ? (a ? 0 : 1) : a, just: j || '', lang, coach: coachOf(q), fbw: FEEDBACK_QCM[`${p}-${ANNALES_SET}-${num}`] || null };
 });
 // Concours de recrutement 2024-2025, sciences de l'éducation (data/annales-concours.js) : QCM en arabe, accompagnement
 // intégré à chaque question. Numérotés à la suite des annales de la partie : les identifiants existants ne bougent pas.
@@ -40,9 +41,12 @@ ANNALES_Q.push(...[...CONCOURS_2025, ...CONCOURS_SERIE].map(({ p, ex, v, q, o, a
   return { id: `${p}-${ANNALES_SET}-${num}-c${i}`, part: p, set: ANNALES_SET, num, type: 'qcm', exam: ex, year: +ex.slice(0, 4),
     contest: true, video: v, fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
 }));
-export const QUESTIONS = [...QCM.map(([part, set, num, q, options, answer, just], i) => ({
-  id: `${part}-${set}-${num}-${i}`, part, set, num, type: 'qcm', q, options, answer, just, lang: part[0] === 'A' ? 'ar' : 'fr',
-})), ...ANNALES_Q];
+// Feedback rédigé pour chaque question de la banque (data/feedback/) : [message par option], la case de la bonne
+// réponse contient sa justification, les autres expliquent pourquoi l'option est fausse sans donner la réponse.
+export const QUESTIONS = [...QCM.map(([part, set, num, q, options, answer, just], i) => {
+  const fbw = FEEDBACK_QCM[`${part}-${set}-${num}`] || null;
+  return { id: `${part}-${set}-${num}-${i}`, part, set, num, type: 'qcm', q, options, answer, just: just || fbw?.[answer] || '', lang: part[0] === 'A' ? 'ar' : 'fr', fbw };
+}), ...ANNALES_Q];
 export const isAnnales = (q) => q.set === ANNALES_SET;
 export const letters = (lang) => (lang === 'ar' ? LETTERS_AR : LETTERS_FR);
 export const questionsOf = (partId) => QUESTIONS.filter((x) => x.part === partId);
@@ -177,7 +181,7 @@ export function hintFor(q) {
   const answer = { mark, text: opt, why };
   if (q.lang === 'fr') {
     answer.textAr = trAr(opt) || (q.type === 'vf' ? (q.answer === 0 ? 'صحيح' : 'خطأ') : opt.replace(/(d) ?h/g, '$1 س'));
-    answer.whyAr = [isNone(q, q.answer) ? T.ar.none : null, trAr(q.just || c.why)].filter(Boolean).join(' ');
+    answer.whyAr = [isNone(q, q.answer) ? T.ar.none : null, trAr(q.just) || trAr(c.why)].filter(Boolean).join(' ');
   }
   // Étapes de l'indice, de la plus large à la plus proche de la réponse ; la bonne réponse vient en dernier.
   // Questions d'annales : indices rédigés pour la question. Autres questions : piste de la notion, puis élimination.
@@ -189,7 +193,12 @@ export function hintFor(q) {
 /** Indice de l'option affichée dans l'ordre d'origine (les propositions sont mélangées à chaque tentative). */
 const origIndex = (q, i) => (q.order ? q.order[i] : i);
 /** Feedback rédigé pour l'option fausse choisie (questions d'annales), sinon null. */
-export const coachWrong = (q, chosen) => (q.coach?.w?.[origIndex(q, chosen)]) || null;
+export const coachWrong = (q, chosen) => {
+  const o = origIndex(q, chosen); if (chosen === q.answer) return null;
+  return q.coach?.w?.[o] || q.fbw?.[o] || null;
+};
+/** Vrai si la question a un feedback rédigé pour elle : on n'ajoute pas alors l'explication générale de la notion. */
+const ownFb = (q) => !!(q.coach || q.fbw);
 
 /** Feedback d'une bonne réponse. */
 export function correctFeedback(q, attempt = 1) {
@@ -197,11 +206,13 @@ export function correctFeedback(q, attempt = 1) {
   const body = [];
   if (isNone(q, q.answer)) body.push(t.none);
   if (q.just) body.push(q.just);
-  if (!q.coach) body.push(c.why); // annales : justification et « À retenir » rédigés pour la question
+  if (!ownFb(q)) body.push(c.why); // annales : justification et « À retenir » rédigés pour la question
   const fb = { ok: true, title: attempt > 1 ? pick(t.praiseLate, seed) : pick(t.praise, seed), body, ex: exampleFor(q), src: c.src, key: q.coach?.k || '' };
   if (q.lang === 'fr') {
     fb.titleAr = attempt > 1 ? pick(T.ar.praiseLate, seed) : pick(T.ar.praise, seed);
-    fb.bodyAr = [isNone(q, q.answer) ? T.ar.none : null, q.just ? trAr(q.just) : null, q.coach ? null : trAr(c.why)].filter(Boolean);
+    // Sans traduction du feedback rédigé, la pastille arabe garde l'explication de la notion.
+    const justAr = q.just ? trAr(q.just) : '';
+    fb.bodyAr = [isNone(q, q.answer) ? T.ar.none : null, justAr || null, ownFb(q) && (justAr || q.coach) ? null : trAr(c.why)].filter(Boolean);
     fb.exAr = trAr(fb.ex);
   }
   return fb;
@@ -228,12 +239,12 @@ export function wrongFeedback(q, chosen, attempt = 1) {
   body.unshift(`${t.reveal} : ${L}${q.options[q.answer]}`);
   if (isNone(q, q.answer)) body.push(t.none);
   if (q.just) body.push(q.just);
-  if (!q.coach) body.push(c.why);
+  if (!ownFb(q)) body.push(c.why);
   const fb = { ok: false, reveal: true, title: pick(t.wrong, q.num), body, ex: exampleFor(q), src: c.src, key: q.coach?.k || '' };
   if (q.lang === 'fr') {
     fb.titleAr = pick(T.ar.wrong, q.num);
     fb.bodyAr = [`${T.ar.reveal} : ${L}${trAr(q.options[q.answer]) || q.options[q.answer]}`, msgAr || null,
-      isNone(q, q.answer) ? T.ar.none : null, q.just ? trAr(q.just) : null, q.coach ? null : trAr(c.why)].filter(Boolean);
+      isNone(q, q.answer) ? T.ar.none : null, q.just ? trAr(q.just) || null : null, ownFb(q) && (trAr(q.just) || q.coach) ? null : trAr(c.why)].filter(Boolean);
     fb.exAr = trAr(fb.ex);
   }
   return fb;
