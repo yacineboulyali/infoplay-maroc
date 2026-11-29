@@ -7,12 +7,17 @@ import { PART_LARGE } from './data/examen-parts-lg.js';
 import { SIMS } from './data/sims/index.js';
 
 // Explication pas à pas de la carte : l'illustration ouvre la simulation (étape d'accroche), puis les étapes animées.
-// Sans simulation, la carte garde son illustration seule.
+// Sans simulation, la carte garde son illustration seule. Une carte sans illustration propre reprend la grande
+// illustration de sa partie (512 px), pour que chaque leçon s'ouvre sur une image.
 function lessonSim(p, i, card) {
-  const img = examIcon(examCardImg(p, i), null, { size: 512, scene: true });
+  const own = examIcon(examCardImg(p, i), null, { size: 512, scene: true });
+  const big = PART_LARGE[`part-${p.id}`];
+  const img = own && typeof own !== 'string' ? own
+    : big ? h('img', { class: 'ex-illustration ex-illustration-scene', src: big, loading: 'lazy', decoding: 'async', width: 512, height: 512, alt: '' }) : own;
   const sim = SIMS[`${p.id}:${card.t}`];
   if (!sim) return img;
-  const cover = img && typeof img !== 'string' ? { node: img, c: card.p } : null;
+  // La couverture n'a pas de légende : le paragraphe de la carte, juste en dessous, dit déjà la même chose.
+  const cover = img && typeof img !== 'string' ? { node: img, c: '' } : null;
   return simPlayer(sim, { color: p.color, lang: p.lang, cover, title: card.t });
 }
 import { audio } from '../audio/audio.js';
