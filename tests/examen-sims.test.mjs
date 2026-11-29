@@ -23,6 +23,6 @@ test('chaque simulation est reliée à une carte et ses acteurs sont valides', (
   }
 });
 
-test('chaque carte des parties en arabe a sa simulation pas à pas', () => {
-  for (const p of PARTS.filter((x) => x.lang === 'ar')) for (const c of p.lesson) assert.ok(SIMS[`${p.id}:${c.t}`], `${p.id} : ${c.t}`);
+test('chaque carte de leçon (arabe et français) a sa simulation pas à pas', () => {
+  for (const p of PARTS) for (const c of p.lesson) assert.ok(SIMS[`${p.id}:${c.t}`], `${p.id} : ${c.t}`);
 });
