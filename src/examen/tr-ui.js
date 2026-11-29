@@ -56,7 +56,9 @@ export function uiAr(text) {
   return segs.every((p, i) => !LETTERS.test(p) || out[i]) ? out.join(' · ') : '';
 }
 // Zones déjà traduites autrement (feedback, indice, références) ou qu'on ne traduit pas (code, lettres, chronomètre).
-const SKIP = '.textsize-ctl,.theme-picker,.ex-hans,.arh-btn,.arh-bubble,[dir="rtl"],[lang="ar"],script,style,code,svg,input,textarea,.ex-letter,.ex-clock,.ex-src,.ex-fact small,.ex-fb-head h2,.ex-fb-body,.ex-sheet-lead,.ex-elim,.ex-mem,.ex-float,.ex-ring-l';
+// Les titres (h1–h4, noms de parties, de niveaux et de notions) et les images n'ont pas de pastille « AR ».
+const TITLES = 'h1,h2,h3,h4,.ex-title,.ex-tagp,.ex-eyebrow,.ex-path-sep b,.ex-sheet-head';
+const SKIP = TITLES + ',img,.textsize-ctl,.theme-picker,.ex-hans,.arh-btn,.arh-bubble,[dir="rtl"],[lang="ar"],script,style,code,svg,input,textarea,.ex-letter,.ex-clock,.ex-src,.ex-fact small,.ex-fb-head h2,.ex-fb-body,.ex-sheet-lead,.ex-elim,.ex-mem,.ex-float,.ex-ring-l';
 // Les boutons gardent leur seul libellé (les réponses et choix de leçon ont leur pastille de contenu).
 const BUTTONS = 'button,a,label,[role=button],[role=radio],.ex-btn,.ex-tnav-i,.ex-nav-i,.ex-hint-btn,.ex-cta,.ex-back,.ex-x';
 function decorate(root) {

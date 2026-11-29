@@ -1,3 +1,4 @@
+import { examIcon } from './icon.js';
 // Schémas animés et interactifs des leçons : chaque élément se touche pour afficher son détail.
 // HTML + CSS pour le texte (bidirectionnel, responsive), SVG pour les tracés.
 import { h } from '../utils/dom.js';
@@ -25,7 +26,7 @@ function popup(label, detail, { color, lang, back }) {
   setTimeout(() => box.querySelector('.ex-primary').focus({ preventScroll: true }), 40);
 }
 
-export function visual(v, { color = '#6d4aff', lang = 'fr' } = {}) {
+export function visual(v, { color = '#6d4aff', lang = 'fr', cardId } = {}) {
   const cap = h('p', { class: 'ex-cap' }, lang === 'ar' ? '👆 المس عنصرا لقراءة شرحه.' : '👆 Touche un élément pour lire son explication.');
   const show = (label, detail, el) => {
     wrap.querySelectorAll('.is-on').forEach((x) => x.classList.remove('is-on'));
@@ -38,10 +39,10 @@ export function visual(v, { color = '#6d4aff', lang = 'fr' } = {}) {
     return el;
   };
   const build = BUILDERS[v.type] || BUILDERS.flow;
-  const body = build(v, item, { show, lang });
+  const body = build(v, item, { show, lang, cardId });
   const replay = h('button', { type: 'button', class: 'ex-replay', title: lang === 'ar' ? 'إعادة الحركة' : 'Rejouer l’animation', 'aria-label': lang === 'ar' ? 'إعادة الحركة' : 'Rejouer l’animation' }, '↻');
   const wrap = h('figure', { class: 'ex-vis ex-v-' + v.type, style: `--c:${color}` }, replay, body, cap);
-  replay.addEventListener('click', () => { const fresh = visual(v, { color, lang }); wrap.replaceWith(fresh); });
+  replay.addEventListener('click', () => { const fresh = visual(v, { color, lang, cardId }); wrap.replaceWith(fresh); });
   return wrap;
 }
 
@@ -101,10 +102,10 @@ const BUILDERS = {
     return h('div', { class: 'ex-vs' }, col(v.a, 'a'), h('span', { class: 'ex-vs-mid', 'aria-hidden': 'true' }, 'VS'), col(v.b, 'b'));
   },
 
-  grid(v, item) {
+  grid(v, item, { cardId }) {
     return h('div', { class: 'ex-grid' }, v.items.map(([ico, l, d], i) => {
       const el = item('ex-tile', i, l, d, h('span', { class: 'ex-tile-in' },
-        h('span', { class: 'ex-tile-f' }, h('span', { class: 'ex-ico', 'aria-hidden': 'true' }, ico), h('b', null, l)),
+        h('span', { class: 'ex-tile-f' }, h('span', { class: 'ex-ico', 'aria-hidden': 'true' }, cardId ? examIcon(cardId.replace(/^card-/, 'tile-') + '-' + (i + 1), ico) : ico), h('b', null, l)),
         h('span', { class: 'ex-tile-b' }, d)));
       return el;
     }));
@@ -151,7 +152,7 @@ const BUILDERS = {
     return h('div', { class: 'ex-line' }, svg, labels);
   },
 
-  star(v, item, { show, lang }) {
+  star(v, item, { show, lang, cardId }) {
     const n = v.nodes.length;
     const svg = s('svg', { viewBox: '0 0 300 300', class: 'ex-star-svg', 'aria-hidden': 'true' },
       ...v.nodes.map((_, i) => { const a = (-90 + (360 / n) * i) * Math.PI / 180; return s('line', { x1: 150, y1: 150, x2: 150 + 112 * Math.cos(a), y2: 150 + 112 * Math.sin(a), class: 'ex-link', style: `--i:${i}` }); }));
