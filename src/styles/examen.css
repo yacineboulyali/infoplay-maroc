@@ -1170,3 +1170,23 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
   .ex-sheet .ex-actions:has(>:nth-child(3)) .ex-primary{grid-column:1 / -1}
   .ex-sheet .ex-actions .ex-btn{width:100%;min-height:48px;padding:8px 10px;font-size:.98rem;line-height:1.2;white-space:nowrap}
 }
+
+/* ===== Questions et propositions sur téléphone : énoncé aéré, propositions bien séparées ===== */
+@media (max-width:699px){
+  .ex-qcard{padding:14px 14px 16px;gap:12px}
+  .ex-q{font-size:1.1rem;font-weight:700;line-height:1.5}
+  [dir="rtl"] .ex-q,.ex-q:lang(ar){line-height:1.7}
+  .ex-q-long{font-size:1rem}
+  .ex-opts,.ex-choices{gap:9px}
+  .ex-opt,.ex-choice{align-items:center;gap:10px;min-height:50px;padding:10px 12px;border-radius:14px;font-size:1rem;line-height:1.45}
+  [dir="rtl"] .ex-opt,[dir="rtl"] .ex-choice{line-height:1.6}
+  .ex-opt .ex-letter,.ex-choice .ex-letter{width:28px;height:28px;border-radius:9px;font-size:.82rem}
+  .ex-opts.ex-vf .ex-opt{min-height:56px}
+  .ex-foot .ex-btn{width:100%;min-height:50px;font-size:1.02rem}
+}
+@media (max-width:360px){
+  .ex-qcard{padding:12px 11px 14px}
+  .ex-q{font-size:1.02rem}
+  .ex-q-long{font-size:.95rem}
+  .ex-opt,.ex-choice{padding:9px 10px;font-size:.95rem}
+}

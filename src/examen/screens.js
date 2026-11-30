@@ -287,6 +287,9 @@ function playerTop(closeHref, ratio, extra) {
     extra, textSizeMini());
 }
 
+// Énoncé long (situation professionnelle, cas de classe) : taille plus calme pour qu'il ne mange pas l'écran du téléphone.
+const qClass = (q) => 'ex-q' + (q.q.length > 140 ? ' ex-q-long' : '');
+
 // ---------- Types de questions des annales : QCM, vrai/faux, phrase à trous ----------
 const GAP = '____';
 /** Repère d'option : lettre pour un QCM ou une phrase à trous, ✓ / ✗ pour un vrai/faux. */
@@ -520,7 +523,7 @@ function quizPlayer(st, { mode, part, k }) {
       h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
         h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${R.idx + 1}/${list.length}`), trBtn(q.lang)),
         typeHint(q),
-        h('h2', { class: 'ex-q', tabindex: '-1' }, ...questionText(q, gap), qPill(q.q, q.options, q.lang, (i) => optMark(q, i), q.type === 'vf')),
+        h('h2', { class: qClass(q), tabindex: '-1' }, ...questionText(q, gap), qPill(q.q, q.options, q.lang, (i) => optMark(q, i), q.type === 'vf')),
         opts,
         h('div', { class: 'ex-hint-row' }, hintBtn, examChip(q))),
       foot);
@@ -585,7 +588,7 @@ function blancScreen(st) {
           h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), clock),
         h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
           h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${i + 1}/${set.length}`), trBtn(q.lang)),
-          h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
+          h('h2', { class: qClass(q), tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
         h('footer', { class: 'ex-foot' }, nextBtn)));
     };
     const finish = () => {
@@ -723,7 +726,7 @@ function positionScreen(st, showReport) {
           textSizeMini(), h('span', { class: 'ex-chip' }, `${i + 1}/${set.length}`)),
         h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
           h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${groupName[q.part[0]]} · ${p.short}`), h('small', null, q.set === 1 ? (q.lang === 'ar' ? 'نموذج امتحان' : 'type examen 2025') : ''), trBtn(q.lang)),
-          h('h2', { class: 'ex-q', tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, dunno, examNote(q)),
+          h('h2', { class: qClass(q), tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, dunno, examNote(q)),
         h('footer', { class: 'ex-foot' }, nextBtn)));
       root.querySelector('.ex-q')?.focus({ preventScroll: true });
     };
