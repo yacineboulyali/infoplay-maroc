@@ -314,10 +314,15 @@ function questionText(q, gap) {
 const examYear = (q) => String(q.exam || '').match(/\b(20\d\d)\b/)?.[1] || '';
 // Questions du concours de recrutement : « مباراة التعليم 2025 » au lieu de l'examen professionnel.
 export const examSource = (q) => (!examYear(q) ? '' : q.contest ? (q.lang === 'ar' ? `مباراة التعليم ${examYear(q)}` : `Concours ${examYear(q)}`) : (q.lang === 'ar' ? `امتحان مهني ${examYear(q)}` : `Examen pro ${examYear(q)}`));
-const examChip = (q) => (examSource(q) ? h('span', { class: 'ex-exam-chip', title: (q.contest ? (q.lang === 'ar' ? 'مستخرج من موضوع مباراة التعليم : ' : 'Tiré du sujet du concours de recrutement : ') : q.lang === 'ar' ? 'مستخرج من موضوع الامتحان المهني : ' : 'Tiré du sujet de l’examen d’aptitude professionnelle : ') + q.exam }, `📝 ${examSource(q)}`) : null);
+// Banque par axes : la pastille donne la question du sujet dont l'exercice reprend l'axe.
+const axisChip = (q) => h('span', { class: 'ex-exam-chip', title: 'تمرين على محور سؤال من موضوع الامتحان : ' + q.axis }, `📝 محور ${q.axis.replace(/ · notion /, ' · ')}`);
+const examChip = (q) => (q.axis && !q.exam ? axisChip(q) : examSource(q) ? h('span', { class: 'ex-exam-chip', title: (q.contest ? (q.lang === 'ar' ? 'مستخرج من موضوع مباراة التعليم : ' : 'Tiré du sujet du concours de recrutement : ') : q.lang === 'ar' ? 'مستخرج من موضوع الامتحان المهني : ' : 'Tiré du sujet de l’examen d’aptitude professionnelle : ') + q.exam }, `📝 ${examSource(q)}`) : null);
 /** Source d'une question d'annales, en petit et en gris sous la question : « • Examen 2025 · Q21 ».
  *  Les questions « notion de Qn » sont construites sur la notion d'une question du sujet : on le dit. */
 function examNote(q) {
+  // Banque par axes : la question n'est pas tirée du sujet, elle s'entraîne sur l'axe d'une de ses questions.
+  if (!q.exam && q.axis) return h('p', { class: 'ex-src-exam', title: 'محور السؤال' }, h('span', { class: 'ex-src-dot', 'aria-hidden': 'true' }),
+    `تمرين على محور ${/^مباراة/.test(q.axis) ? q.axis : `امتحان ${q.axis}`}`);
   if (!q.exam) return null;
   const ar = q.lang === 'ar';
   const [year, ...rest] = q.exam.split(' · '); const where = rest.join(' · ');

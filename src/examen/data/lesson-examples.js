@@ -2,7 +2,7 @@
 // Chaque exemple applique la notion de la carte à une situation simple d'un cours d'informatique
 // du tronc commun (ou de la vie de l'établissement pour les sciences de l'éducation).
 
-import { LESSON_A1, LESSON_A2, LESSON_A3, LESSON_A7 } from './lesson-a.js';
+import { LESSON_A1, LESSON_A2, LESSON_A3, LESSON_A4, LESSON_A5, LESSON_A6, LESSON_A7 } from './lesson-axes.js';
 import { LESSON_S1, LESSON_S2, LESSON_S3, LESSON_S4, LESSON_S5 } from './lesson-s.js';
 
 export const LESSON_EXAMPLES = {
@@ -89,20 +89,9 @@ export const LESSON_EXAMPLES = {
   A1: LESSON_A1.map((c) => c.ex),
   A2: LESSON_A2.map((c) => c.ex),
   A3: LESSON_A3.map((c) => c.ex),
-  A4: [
-    'المجلس التعليمي للمعلوميات يتفق على شبكة واحدة لتقويم المشاريع؛ مجلس القسم يناقش نتائج كل تلميذ في آخر الدورة.',
-    'تشخيص: كثرة حوادث نشر الصور. تخطيط: ورشات حول المواطنة الرقمية. تنفيذ: 6 ورشات. تقويم: هل انخفضت الحوادث؟',
-    'مؤشر إنجاز: 40 تلميذا حضروا ورشة السلامة الرقمية. مؤشر أثر: انخفاض الشكايات من نشر الصور من 12 إلى 3 خلال السنة.',
-  ],
-  A5: [
-    'تلميذ يحب الألعاب: يكتشف عبر نادي البرمجة أنه يحب حل المشكلات، فيبحث عن مسارات المعلوميات، ويطلع على شروطها الرسمية، ثم يحدد خطوات للسنة المقبلة.',
-    '✘ «البرمجة ليست للبنات». ✔ «هذه مسارات المعلوميات وشروطها، وهذه أعمالك التي تُظهر ميلك للبرمجة؛ القرار لك بعد الحوار مع أسرتك».',
-  ],
-  A6: [
-    'إدماج شكلي: تلميذ على كرسي متحرك في قاعة لا يصل إلى أي حاسوب. تربية دامجة: تهيئة مكان بطاولة مناسبة ليشارك في النشاط نفسه.',
-    'درس الشبكات: خطاطة وفيديو ونص (العرض)، والتلميذ يجيب بخطاطة أو بكتابة أو شفهيا (التعبير)، مع اختيار مثال من اهتماماته (الانخراط).',
-    'تلميذ يجد صعوبة في استعمال الفأرة: يُسمح له باختصارات لوحة المفاتيح ويُوضع قرب مصدر الضوء، والهدف (إنشاء الجدول) لم يتغير.',
-  ],
+  A4: LESSON_A4.map((c) => c.ex),
+  A5: LESSON_A5.map((c) => c.ex),
+  A6: LESSON_A6.map((c) => c.ex),
   A7: LESSON_A7.map((c) => c.ex),
   S1: LESSON_S1.map((c) => c.ex),
   S2: LESSON_S2.map((c) => c.ex),

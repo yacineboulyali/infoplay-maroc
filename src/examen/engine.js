@@ -3,7 +3,10 @@
 import { QCM as QCM_BASE } from './data/qcm.js';
 import { QCM_PLAYLIST } from './data/qcm-playlist.js';
 // Banque d'origine puis QCM issus de la playlist (série 3) : les identifiants existants ne bougent pas.
-const QCM = [...QCM_BASE, ...QCM_PLAYLIST];
+// Sciences de l'éducation (groupe A) : l'ancienne banque est remplacée par la banque par axes d'examen (série 4).
+const QCM = [...QCM_BASE, ...QCM_PLAYLIST].filter(([part]) => part[0] !== 'A');
+import { AXES_A } from './data/qcm-axes-a.js';
+import { AXES_S } from './data/qcm-axes-s.js';
 import { ANNALES } from './data/annales.js';
 import { ANNALES_COACH } from './data/annales-coach.js';
 import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025, CONCOURS_2024_OCT, CONCOURS_2024_FEB, CONCOURS_2024_APR, PRIMAIRE_2024, APTITUDE_2024 } from './data/annales-concours.js';
@@ -43,6 +46,11 @@ const ANNALES_Q = ANNALES.map(({ p, t, ex, q, o, a, j }, i) => {
 // Sciences de l'éducation (data/annales-concours.js) : concours de recrutement 2024-2025 et tronc commun de l'examen
 // d'aptitude 2025. QCM en arabe, accompagnement intégré à chaque question. Les nouveaux lots s'ajoutent à la fin :
 // numérotés à la suite des annales de la partie, les identifiants existants ne bougent pas.
+// Les parties de sciences de l'éducation suivent les axes des examens d'aptitude 2022-2025 (data/lesson-axes.js) :
+// psychanalyse, conditionnement, apprentissage social, neurosciences et adolescence passent de A1 à A5, et les
+// références (loi-cadre, vision stratégique, curriculum) de l'ancienne A5 à A3.
+const AFFECT_RE = /فرويد|باندورا|سكينر|بافلوف|الإشراط|التعزيز|اللوزة|الدماغ|غولمان|العاطف|الدفاع|الكبت|اللاواعي|المراهق|إريكسون|س. هول/;
+const axisPart = (p, q) => (p === 'A5' ? 'A3' : p === 'A1' && AFFECT_RE.test(q) ? 'A5' : p);
 const EDU = [
   ...[...CONCOURS_2025, ...CONCOURS_SERIE, ...CONCOURS_2025_EXTRA, ...PRIMAIRE_2025].map((x) => ({ ...x, contest: true })),
   ...APTITUDE_2025.map((x) => ({ ...x, contest: false })),
@@ -51,18 +59,27 @@ const EDU = [
   ...APTITUDE_2024.map((x) => ({ ...x, contest: false })),
   // 2e test « دراسة وضعية أو وضعيات مهنية » (qualifiant) : 2025 Q1-Q60, puis 2022-2024 (data/annales-situations.js).
   ...[...SITUATIONS_2025, ...SITUATIONS_2025_A, ...SITUATIONS_OPEN].map((x) => ({ ...x, contest: false })),
-];
+].map((x) => ({ ...x, p: axisPart(x.p, x.q) }));
 ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest }, i) => {
   const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
   return { id: `${p}-${ANNALES_SET}-${num}-c${i}`, part: p, set: ANNALES_SET, num, type: 'qcm', exam: ex, year: +ex.slice(0, 4),
     contest, video: v || '', fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
 }));
+// Banque d'entraînement par axes d'examen (série 4) : sciences de l'éducation et situations professionnelles.
+// Chaque question porte l'axe de sa question d'origine (`axis`), ses indices, un feedback par option et un point à retenir.
+export const AXES_SET = 4;
+const axesNum = {};
+const AXES_Q = [...AXES_A, ...AXES_S].map(({ p, r, q, o, a, j, h, w, k }, i) => {
+  const num = (axesNum[p] = (axesNum[p] || 0) + 1);
+  return { id: `${p}-${AXES_SET}-${num}-x${i}`, part: p, set: AXES_SET, num, type: 'qcm', axis: r, q, options: o, answer: a, just: j, lang: 'ar',
+    coach: { h, w, k }, fbw: o.map((_, n) => (n === a ? j : w[n])) };
+});
 // Feedback rédigé pour chaque question de la banque (data/feedback/) : [message par option], la case de la bonne
 // réponse contient sa justification, les autres expliquent pourquoi l'option est fausse sans donner la réponse.
 export const QUESTIONS = [...QCM.map(([part, set, num, q, options, answer, just], i) => {
   const fbw = FEEDBACK_QCM[`${part}-${set}-${num}`] || null;
   return { id: `${part}-${set}-${num}-${i}`, part, set, num, type: 'qcm', q, options, answer, just: just || fbw?.[answer] || '', lang: langOf(part), fbw };
-}), ...ANNALES_Q];
+}), ...AXES_Q, ...ANNALES_Q];
 export const isAnnales = (q) => q.set === ANNALES_SET;
 export const letters = (lang) => (lang === 'ar' ? LETTERS_AR : LETTERS_FR);
 export const questionsOf = (partId) => QUESTIONS.filter((x) => x.part === partId);
@@ -140,9 +157,11 @@ const conceptCache = new Map();
 /** Exemple concret de la notion d'une question (dans la langue de la question). */
 // Situations professionnelles (groupe S) : chaque question porte sa propre justification tirée des sujets et des
 // éléments de réponse officiels ; l'exemple et la référence génériques de la notion n'y ajouteraient qu'un hors-sujet.
-const ownOnly = (q) => partById(q.part)?.group === 'S';
+// La banque par axes (série 4) suit la même règle : sa référence est l'axe de la question d'origine.
+const ownOnly = (q) => partById(q.part)?.group === 'S' || q.set === AXES_SET;
 // Leur référence est le sujet lui-même : « امتحان الكفاءة المهنية 2025 · الثانوي التأهيلي · Q24 ».
 const examRef = (q) => {
+  if (q.axis) return `تمرين على محور: ${/^مباراة/.test(q.axis) ? q.axis : `امتحان الكفاءة المهنية ${q.axis}`}`;
   const [y, w = ''] = String(q.exam || '').split(' · ');
   const n = (w.match(/Q\d+/) || [''])[0];
   return `امتحان الكفاءة المهنية ${y} · الثانوي التأهيلي · ${/^notion de/.test(w) ? `مستوحى من ${n} وعناصر الإجابة الرسمية` : n}`;
@@ -346,6 +365,8 @@ export function createExamStore(storage, pid = 'invite') {
   const KEY = 'infoplay.examen.v1.' + pid;
   let s;
   try { s = { ...freshState(), ...JSON.parse(storage?.getItem(KEY) || 'null') }; } catch { s = freshState(); }
+  // Questions retirées ou renumérotées (banque par axes) : on ne garde à revoir que celles qui existent encore.
+  s.review = (s.review || []).filter((id) => QUESTIONS.some((x) => x.id === id));
   const listeners = new Set();
   const save = () => { try { storage?.setItem(KEY, JSON.stringify(s)); } catch {} };
   const notify = (kind, title, text, icon = '🔔') => {
@@ -532,7 +553,7 @@ export function positionSet(rng = Math.random) {
   const out = [];
   for (const [part, n] of Object.entries(POSITION_PLAN)) {
     const pool = questionsOf(part);
-    const ordered = [...shuffle(pool.filter((q) => q.set === 1)), ...shuffle(pool.filter((q) => q.set === 0))];
+    const ordered = [...shuffle(pool.filter((q) => q.set === 1 || q.set === AXES_SET)), ...shuffle(pool.filter((q) => q.set === 0))];
     const picked = []; const seen = new Set();
     for (const q of ordered) { const c = conceptFor(q).id; if (seen.has(c)) continue; seen.add(c); picked.push(q); if (picked.length === n) break; }
     for (const q of ordered) { if (picked.length === n) break; if (!picked.includes(q)) picked.push(q); }

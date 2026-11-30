@@ -2563,21 +2563,6 @@
   {
     "part": "A2",
     "lang": "ar",
-    "id": "card-A2-02",
-    "kind": "card",
-    "card": 2,
-    "label": "مراحل تكون الجماعة",
-    "meaning": "تمر جماعة القسم أو مجموعة المشروع بأربع مراحل عند تكمان. Forming, storming, norming, performing.",
-    "classroomExample": "مجموعة مشروع العرض التقديمي: تتعارف في الحصة الأولى، تختلف في الثانية حول المهام، تتفق على قواعد في الثالثة، وتنجز العرض في الرابعة.",
-    "currentEmoji": "",
-    "sources": [],
-    "confusableWith": [],
-    "file": "public/images/examen-icons/card-A2-02.webp",
-    "prompt": "Hand-drawn school-textbook illustration, thick navy-blue outlines, flat pastel fills using #c8431a as the main accent with soft teal and cream. Plain cream #fffaf0 background, square, centered subject with generous margins. One bold silhouette readable at 48 pixels. Moroccan secondary-school context when people appear, diverse characters, no stereotypes. No text, letters, digits, formulas, logos, flags or watermark. Avoid photorealism, 3D, gradients and schematic diagrams. Show the central classroom action behind “مراحل تكون الجماعة”. Lesson details: التكوين · التعارف وتحديد المهمة. · التوتر · ظهور الخلافات حول الأدوار. · التطبيع · استقرار القواعد والتعاون. · الإنجاز · العمل المنتج نحو الهدف.. Source concept: تمر جماعة القسم أو مجموعة المشروع بأربع مراحل عند تكمان. Forming, storming, norming, performing. Classroom context: مجموعة مشروع العرض التقديمي: تتعارف في الحصة الأولى، تختلف في الثانية حول المهام، تتفق على قواعد في الثالثة، وتنجز العرض في الرابعة."
-  },
-  {
-    "part": "A2",
-    "lang": "ar",
     "id": "card-A2-03",
     "kind": "card",
     "card": 3,
@@ -2943,21 +2928,6 @@
     "confusableWith": [],
     "file": "public/images/examen-icons/card-A5-01.webp",
     "prompt": "Hand-drawn school-textbook illustration, thick navy-blue outlines, flat pastel fills using #2b3fc4 as the main accent with soft teal and cream. Plain cream #fffaf0 background, square, centered subject with generous margins. One bold silhouette readable at 48 pixels. Moroccan secondary-school context when people appear, diverse characters, no stereotypes. No text, letters, digits, formulas, logos, flags or watermark. Avoid photorealism, 3D, gradients and schematic diagrams. Show the central classroom action behind “بناء المشروع الشخصي”. Lesson details: معرفة الذات · الميول والقدرات والقيم. · استكشاف المسارات · معلومات رسمية ومحدثة. · القرار المستنير · الجمع بين معرفة الذات والمعلومات. · التخطيط · خطوات وأهداف متدرجة. · المراجعة · تعديل المشروع عند تغير الاهتمامات.. Source concept: التوجيه عملية مستمرة طوال المسار، والمشروع يُراجع كلما تغيرت اهتمامات المتعلم. كل مشروع يبدأ من معرفة الذات. Classroom context: تلميذ يحب الألعاب: يكتشف عبر نادي البرمجة أنه يحب حل المشكلات، فيبحث عن مسارات المعلوميات، ويطلع على شروطها الرسمية، ثم يحدد خطوات للسنة المقبلة."
-  },
-  {
-    "part": "A5",
-    "lang": "ar",
-    "id": "card-A5-02",
-    "kind": "card",
-    "card": 2,
-    "label": "دور أستاذ المعلوميات",
-    "meaning": "لا يقرر بدل المتعلم، بل يكشف ميوله ويوجهه إلى معلومات موثوقة. التوجيه المنصف لا يربط المهن بالجنس.",
-    "classroomExample": "✘ «البرمجة ليست للبنات». ✔ «هذه مسارات المعلوميات وشروطها، وهذه أعمالك التي تُظهر ميلك للبرمجة؛ القرار لك بعد الحوار مع أسرتك».",
-    "currentEmoji": "",
-    "sources": [],
-    "confusableWith": [],
-    "file": "public/images/examen-icons/card-A5-02.webp",
-    "prompt": "Hand-drawn school-textbook illustration, thick navy-blue outlines, flat pastel fills using #2b3fc4 as the main accent with soft teal and cream. Plain cream #fffaf0 background, square, centered subject with generous margins. One bold silhouette readable at 48 pixels. Moroccan secondary-school context when people appear, diverse characters, no stereotypes. No text, letters, digits, formulas, logos, flags or watermark. Avoid photorealism, 3D, gradients and schematic diagrams. Show the central classroom action behind “دور أستاذ المعلوميات”. Lesson details: ممارسات سليمة · كشف الميول والمهارات · توجيه إلى المصادر الرسمية · ملف إنجاز رقمي للتأمل · صورة واقعية للمهن الرقمية · أخطاء يجب تجنبها · ربط المهن بجنس المتعلم · وعود توظيف · فرض قرار على المتعلم أو الأسرة · الخلط بين الخطأ والهوية. Source concept: لا يقرر بدل المتعلم، بل يكشف ميوله ويوجهه إلى معلومات موثوقة. التوجيه المنصف لا يربط المهن بالجنس. Classroom context: ✘ «البرمجة ليست للبنات». ✔ «هذه مسارات المعلوميات وشروطها، وهذه أعمالك التي تُظهر ميلك للبرمجة؛ القرار لك بعد الحوار مع أسرتك»."
   },
   {
     "part": "A6",

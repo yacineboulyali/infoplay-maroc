@@ -140,7 +140,8 @@ test('positionnement : 30 questions pondérées, notions variées, série examen
   const set = positionSet();
   assert.equal(set.length, 30);
   for (const [part, n] of Object.entries(POSITION_PLAN)) assert.equal(set.filter((q) => q.part === part).length, n, part);
-  assert.ok(set.filter((q) => q.set === 1).length >= 20, 'majorité de questions « niveau examen 2025 »');
+  // Série « niveau examen 2025 » (D, M) et banque par axes d'examen (A).
+  assert.ok(set.filter((q) => q.set === 1 || q.set === 4).length >= 20, 'majorité de questions de niveau examen');
   for (const part of Object.keys(POSITION_PLAN)) {
     const qs = set.filter((q) => q.part === part); const ids = qs.map((q) => cf(q).id);
     assert.ok(new Set(ids).size >= Math.min(qs.length, 2) || qs.length === 1, 'notions distinctes : ' + part);
@@ -182,7 +183,8 @@ test('exemples : chaque notion et chaque carte de leçon a son exemple concret',
   for (const c of CONCEPTS_AR) assert.ok(EXAMPLES_AR[c.id]?.length > 30, 'exemple AR : ' + c.id);
   for (const p of PARTS) assert.equal(LESSON_EXAMPLES[p.id]?.length, p.lesson.length, 'exemples de leçon : ' + p.id);
   // Situations professionnelles (groupe S) : la justification propre à chaque question remplace l'exemple générique.
-  for (const q of QUESTIONS) assert.ok(PARTS.find((p) => p.id === q.part).group === 'S' ? !exampleFor(q) : exampleFor(q), q.id);
+  // Il en va de même pour la banque par axes d'examen (série 4), dont chaque question a sa justification et son axe.
+  for (const q of QUESTIONS) assert.ok(PARTS.find((p) => p.id === q.part).group === 'S' || q.set === 4 ? !exampleFor(q) : exampleFor(q), q.id);
   const q = QUESTIONS[0];
   assert.ok(correctFeedback(q).ex && wrongFeedback(q, (q.answer + 1) % 5, 2).ex);
   assert.equal(wrongFeedback(q, (q.answer + 1) % 5, 1).ex, undefined, 'pas d’exemple au 1er essai faux (il pourrait orienter la réponse)');
@@ -300,7 +302,7 @@ test('progression : dans chaque partie, la difficulté croît du niveau 1 au der
 });
 
 test('propositions : dans la banque d’entraînement, la bonne réponse ne se devine pas à sa longueur', () => {
-  const none = /^aucune de ces|^لا شيء مما سبق/i;
+  const none = /^aucune de ces|^لا شيء مما سبق|^جميع الاختيارات المقترحة/i;
   for (const q of QUESTIONS.filter((x) => x.type === 'qcm' && !isAnnales(x))) {
     const good = q.options[q.answer]; if (none.test(good)) continue;
     const others = q.options.filter((o, i) => i !== q.answer && !none.test(o));
