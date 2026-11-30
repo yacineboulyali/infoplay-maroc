@@ -203,7 +203,7 @@ function partPage(st, p) {
     const done = st.state.levels[p.id + ':' + k]; const next = st.isLevelNext(p.id, k);
     const ann = a0 >= 0 && k >= a0;
     const name = levelName(p.id, k, ar);
-    const inner = [h('span', { class: 'ex-node-c', 'aria-hidden': 'true' }, done ? '✓' : ann ? '📝' : String(k + 1)), h('span', { class: 'ex-node-t' }, h('b', { class: 'ex-title' }, name), h('small', null, `${qs.length} questions`))];
+    const inner = [h('span', { class: 'ex-node-c', 'aria-hidden': 'true' }, done ? '✓' : ann ? '📝' : String(k + 1)), h('span', { class: 'ex-node-t' }, h('b', { class: 'ex-title' }, name), h('small', null, ar ? `${qs.length} ${qs.length > 10 ? 'سؤالا' : 'أسئلة'}` : `${qs.length} questions`)), h('span', { class: 'ex-node-go', 'aria-hidden': 'true' }, ar ? '‹' : '›')];
     // Tous les niveaux s'ouvrent ; ceux qui ne sont ni faits ni conseillés restent pâles.
     const state = done ? 'done' : next ? 'open' : 'pending';
     const tip = done ? null : next ? (ar ? 'المستوى الموصى به' : 'Niveau conseillé') : (ar ? 'لم يحن دوره بعد، لكنه متاح' : 'Pas encore à ton programme, mais accessible');
@@ -216,12 +216,14 @@ function partPage(st, p) {
     const from = ar
       ? [nE ? 'امتحان الكفاءة المهنية' : '', nC ? 'مباراة التعليم (تصحيح مع التعليل)' : ''].filter(Boolean).join(' و')
       : [nE ? 'examen d’aptitude professionnelle' : '', nC ? 'concours de recrutement (corrigé commenté)' : ''].filter(Boolean).join(' et ');
-    const sep = h('li', { class: 'ex-path-sep' }, h('b', null, ar ? `📝 حوليات ${y}` : `📝 Annales ${y}`),
-      h('small', null, ar ? `${yq.length} سؤالاً من مواضيع ${y}: ${from}. مفتوحة مباشرة.` : `${yq.length} questions des sujets ${y} : ${from}. Accessibles tout de suite.`));
+    const sep = h('li', { class: 'ex-path-sep' }, h('b', null, ar ? `📝 حوليات ${y}` : `📝 Annales ${y}`, h('span', { class: 'ex-sep-n' }, ar ? `${yq.length} سؤالا` : `${yq.length} questions`)),
+      h('small', null, ar ? `من مواضيع ${y}: ${from}. مفتوحة مباشرة.` : `Sujets ${y} : ${from}. Accessibles tout de suite.`));
     return [sep, node];
   }));
   return [topbar(st, { title: p.short, back: BASE }), h('div', { class: 'ex-body ex-split', style: `--c:${p.color}`, ...langAttrs(p.lang) },
     h('aside', { class: 'ex-side' },
+      // Sur téléphone, la grande illustration de la partie ouvre la page (bandeau masqué au-delà de 700 px).
+      PART_LARGE[`part-${p.id}`] ? h('div', { class: 'ex-phead-hero', 'aria-hidden': 'true' }, h('img', { src: PART_LARGE[`part-${p.id}`], alt: '', width: 512, height: 512, decoding: 'async' })) : null,
       h('section', { class: 'ex-phead' }, h('span', { class: 'ex-phead-ico', 'aria-hidden': 'true' }, examIcon(`part-${p.id}`, p.icon, { size: 36 })), h('div', null, h('h2', null, p.title), h('p', null, p.weight, trLine(p.weight, p.lang))),
         h('div', { class: 'ex-phead-stats' }, trBtn(p.lang), h('span', null, `${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`), bandChip(st, p.id, true)),
         progBar(pr.ratio, ar ? 'التقدم' : 'Progression de la partie')),
