@@ -138,7 +138,17 @@ const norm = (lang, s) => (lang === 'ar' ? normAr(s) : normFr(s));
 // ---------- Notion, indice, feedbacks ----------
 const conceptCache = new Map();
 /** Exemple concret de la notion d'une question (dans la langue de la question). */
-export const exampleFor = (q) => (q.lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[conceptFor(q).id] || '';
+// Situations professionnelles (groupe S) : chaque question porte sa propre justification tirée des sujets et des
+// éléments de réponse officiels ; l'exemple et la référence génériques de la notion n'y ajouteraient qu'un hors-sujet.
+const ownOnly = (q) => partById(q.part)?.group === 'S';
+// Leur référence est le sujet lui-même : « امتحان الكفاءة المهنية 2025 · الثانوي التأهيلي · Q24 ».
+const examRef = (q) => {
+  const [y, w = ''] = String(q.exam || '').split(' · ');
+  const n = (w.match(/Q\d+/) || [''])[0];
+  return `امتحان الكفاءة المهنية ${y} · الثانوي التأهيلي · ${/^notion de/.test(w) ? `مستوحى من ${n} وعناصر الإجابة الرسمية` : n}`;
+};
+const srcOf = (q, c) => (ownOnly(q) ? examRef(q) : c.src);
+export const exampleFor = (q) => (ownOnly(q) ? '' : (q.lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[conceptFor(q).id] || '');
 export const exampleOf = (id, lang) => (lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[id] || '';
 
 export function conceptFor(q) {
@@ -234,7 +244,7 @@ export function hintFor(q) {
   // Questions d'annales : indices rédigés pour la question. Autres questions : piste de la notion, puis élimination.
   const steps = q.coach ? q.coach.h.slice() : [c.hint, elim].filter(Boolean);
   const stepsAr = q.lang === 'fr' ? (q.coach ? steps.map(trAr) : [trAr(c.hint), elimAr]) : [];
-  return { text: c.hint, elim, src: c.src, textAr: q.lang === 'fr' ? trAr(c.hint) : '', elimAr, notion: notionOf(c.id, q), answer,
+  return { text: c.hint, elim, src: srcOf(q, c), textAr: q.lang === 'fr' ? trAr(c.hint) : '', elimAr, notion: notionOf(c.id, q), answer,
     steps, stepsAr, coached: !!q.coach, key: q.coach?.k || '' };
 }
 /** Indice de l'option affichée dans l'ordre d'origine (les propositions sont mélangées à chaque tentative). */
@@ -254,7 +264,7 @@ export function correctFeedback(q, attempt = 1) {
   if (isNone(q, q.answer)) body.push(t.none);
   if (q.just) body.push(q.just);
   if (!ownFb(q)) body.push(c.why); // annales : justification et « À retenir » rédigés pour la question
-  const fb = { ok: true, title: attempt > 1 ? pick(t.praiseLate, seed) : pick(t.praise, seed), body, ex: exampleFor(q), src: c.src, key: q.coach?.k || '' };
+  const fb = { ok: true, title: attempt > 1 ? pick(t.praiseLate, seed) : pick(t.praise, seed), body, ex: exampleFor(q), src: srcOf(q, c), key: q.coach?.k || '' };
   if (q.lang === 'fr') {
     fb.titleAr = attempt > 1 ? pick(T.ar.praiseLate, seed) : pick(T.ar.praise, seed);
     // Sans traduction du feedback rédigé, la pastille arabe garde l'explication de la notion.
@@ -287,7 +297,7 @@ export function wrongFeedback(q, chosen, attempt = 1) {
   if (isNone(q, q.answer)) body.push(t.none);
   if (q.just) body.push(q.just);
   if (!ownFb(q)) body.push(c.why);
-  const fb = { ok: false, reveal: true, title: pick(t.wrong, q.num), body, ex: exampleFor(q), src: c.src, key: q.coach?.k || '' };
+  const fb = { ok: false, reveal: true, title: pick(t.wrong, q.num), body, ex: exampleFor(q), src: srcOf(q, c), key: q.coach?.k || '' };
   if (q.lang === 'fr') {
     fb.titleAr = pick(T.ar.wrong, q.num);
     fb.bodyAr = [`${T.ar.reveal} : ${L}${trAr(q.options[q.answer]) || q.options[q.answer]}`, msgAr || null,

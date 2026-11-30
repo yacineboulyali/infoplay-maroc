@@ -1146,3 +1146,27 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
   .ex-lcard>.ex-sim,.ex-lcard>.ex-illustration-scene{margin-inline:-10px}
   .ex-lcard>.ex-illustration-scene{inline-size:calc(100% + 20px)}
 }
+
+/* ===== Feuille de feedback sur téléphone : lecture confortable, boutons sur une grille lisible ===== */
+@media (max-width:699px){
+  .ex-sheet{max-height:min(88vh,88dvh);padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px));gap:10px;border-radius:22px 22px 0 0}
+  .ex-sheet>div{gap:10px}
+  .ex-sheet .ex-fb-head{min-height:44px;padding-inline-end:46px}
+  .ex-sheet-x{top:8px;width:40px;height:40px}
+  .ex-fb-ico{flex:none;width:36px;height:36px;font-size:1.15rem}
+  .ex-sheet h2{font-size:1.12rem;line-height:1.3}
+  .ex-fb-body{gap:6px}
+  .ex-fb-body p{margin:0;font-size:1rem;line-height:1.6}
+  /* Après une erreur, la consigne générique (« relis la question… ») passe au second plan, sous le feedback propre à l'option. */
+  .ex-sheet-ko .ex-fb-body:not(:has(.ex-reveal)) p+p{font-size:.88rem;line-height:1.5;color:var(--ex-mut)}
+  .ex-reveal{font-size:1rem;line-height:1.5}
+  .ex-sheet .ex-keys{padding:10px 12px}
+  .ex-sheet .ex-keys li,.ex-sheet .ex-example p{font-size:.93rem;line-height:1.5}
+  .ex-sheet .ex-hint-btn.in-sheet{min-height:44px;padding:8px 18px}
+  /* Deux boutons : l'action principale en premier et plus large. Trois boutons : elle prend toute la ligne, les deux autres dessous. */
+  .ex-sheet .ex-actions{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;bottom:calc(-12px - env(safe-area-inset-bottom,0px));padding:10px 0 2px}
+  .ex-sheet .ex-actions:has(>:nth-child(3)){grid-template-columns:1fr 1fr}
+  .ex-sheet .ex-actions .ex-primary{order:-1}
+  .ex-sheet .ex-actions:has(>:nth-child(3)) .ex-primary{grid-column:1 / -1}
+  .ex-sheet .ex-actions .ex-btn{width:100%;min-height:48px;padding:8px 10px;font-size:.98rem;line-height:1.2;white-space:nowrap}
+}
