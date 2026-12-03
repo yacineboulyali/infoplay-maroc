@@ -49,7 +49,10 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
 
 test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’annales séparés par année', () => {
   const con = QUESTIONS.filter((q) => q.contest);
-  assert.equal(con.length, 254);
+  assert.equal(con.length, 299);
+  // Concours CRMEF du 28/11/2026 : 25 questions de didactique de l’informatique (D, M) et 20 de sciences de l’éducation (A).
+  assert.equal(con.filter((q) => q.year === 2026).length, 45);
+  assert.equal(con.filter((q) => q.year === 2026 && q.lang === 'fr').length, 25);
   assert.equal(con.filter((q) => q.year === 2025).length, 95);
   assert.equal(con.filter((q) => q.year === 2024).length, 159);
   // Sujets 2024 : octobre (secondaire et primaire), février et avril ; aucun numéro en double dans une même session.
@@ -58,7 +61,7 @@ test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’an
   // Concours 2025, secondaire : Q61-Q120 au complet (60 questions).
   assert.equal(new Set(con.filter((q) => /^2025 · Q\d+$/.test(q.exam)).map((q) => q.exam)).size, 60);
   for (const q of con) {
-    assert.ok(isAnnales(q) && q.part[0] === 'A' && q.lang === 'ar' && q.type === 'qcm', q.id);
+    assert.ok(isAnnales(q) && q.type === 'qcm' && q.lang === PARTS.find((p) => p.id === q.part).lang && (q.year === 2026 || (q.part[0] === 'A' && q.lang === 'ar')), q.id);
     assert.ok(/^\d{4}( · Q\d+( · (ابتدائي|فبراير|أبريل))?)?$/.test(q.exam) && (!q.video || /^[\w-]{11}$/.test(q.video)), q.id);
     assert.ok(q.coach.h.length === 2 && q.coach.k, q.id);
     assert.ok(!(q.answer in q.coach.w), 'feedback d’erreur sur la bonne réponse : ' + q.id);
@@ -184,7 +187,7 @@ test('exemples : chaque notion et chaque carte de leçon a son exemple concret',
   for (const p of PARTS) assert.equal(LESSON_EXAMPLES[p.id]?.length, p.lesson.length, 'exemples de leçon : ' + p.id);
   // Situations professionnelles (groupe S) : la justification propre à chaque question remplace l'exemple générique.
   // Il en va de même pour la banque par axes d'examen (série 4), dont chaque question a sa justification et son axe.
-  for (const q of QUESTIONS) assert.ok(PARTS.find((p) => p.id === q.part).group === 'S' || q.set === 4 ? !exampleFor(q) : exampleFor(q), q.id);
+  for (const q of QUESTIONS) assert.ok(PARTS.find((p) => p.id === q.part).group === 'S' || q.set === 4 || q.set === 5 ? !exampleFor(q) : exampleFor(q), q.id);
   const q = QUESTIONS[0];
   assert.ok(correctFeedback(q).ex && wrongFeedback(q, (q.answer + 1) % 5, 2).ex);
   assert.equal(wrongFeedback(q, (q.answer + 1) % 5, 1).ex, undefined, 'pas d’exemple au 1er essai faux (il pourrait orienter la réponse)');
@@ -295,7 +298,7 @@ test('progression : dans chaque partie, la difficulté croît du niveau 1 au der
     const lv = levelsOf(p.id);
     // Banque d’entraînement, puis annales année par année.
     const years = [...new Set(lv.filter((qs) => isAnnales(qs[0])).map((qs) => qs[0].year))];
-    for (const track of [lv.filter((qs) => !isAnnales(qs[0])), ...years.map((y) => lv.filter((qs) => isAnnales(qs[0]) && qs[0].year === y))]) {
+    for (const track of [lv.filter((qs) => !isAnnales(qs[0]) && !qs[0].pred), lv.filter((qs) => qs[0].pred), ...years.map((y) => lv.filter((qs) => isAnnales(qs[0]) && qs[0].year === y))]) {
       for (let k = 1; k < track.length; k++) assert.ok(mean(track[k]) >= mean(track[k - 1]), `${p.id} : niveau ${k + 1} plus facile que le niveau ${k}`);
     }
   }

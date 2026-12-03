@@ -35,9 +35,9 @@ test('indice en paliers : deux indices rédigés pour les annales, piste puis é
   const ann = QUESTIONS.filter(isAnnales);
   ann.forEach((q) => { const hi = hintFor(q); assert.equal(hi.steps.length, 2, q.id); assert.ok(hi.coached); assert.ok(hi.key); assert.ok(hi.answer.text); });
   // Banque par axes d'examen (série 4) : deux indices rédigés pour chaque question, comme les annales.
-  const bank = QUESTIONS.filter((q) => !isAnnales(q) && q.set !== 4);
+  const bank = QUESTIONS.filter((q) => !isAnnales(q) && q.set !== 4 && q.set !== 5);
   bank.forEach((q) => { const hi = hintFor(q); assert.ok(hi.steps.length >= 1 && hi.steps.length <= 2, q.id); assert.equal(hi.coached, false); });
-  QUESTIONS.filter((q) => q.set === 4).forEach((q) => { const hi = hintFor(q); assert.equal(hi.steps.length, 2, q.id); assert.ok(hi.coached && hi.key, q.id); });
+  QUESTIONS.filter((q) => q.set === 4 || q.set === 5).forEach((q) => { const hi = hintFor(q); assert.equal(hi.steps.length, 2, q.id); assert.ok(hi.coached && hi.key, q.id); });
 });
 
 test('le feedback d’erreur suit l’option choisie même après mélange des propositions', () => {
