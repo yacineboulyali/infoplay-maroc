@@ -593,12 +593,22 @@ export const t1Weight = (i) => (i < 10 ? 1 : i < 30 ? 1.25 : 1.5);
 export function test1QcmSet(rng = Math.random) {
   return shuffleWith(qcmOf((x) => x.part[0] === 'S'), rng).slice(0, T1_SIZE);
 }
-// Test 2, format 2025 : 70 QCM, Q1–Q20 de sciences de l'éducation puis Q21–Q70 d'informatique
-// (didactique et programme du tronc commun dans la proportion des sujets 2025 : 36 et 14).
-export const T2_PLAN = { A: 20, D: 36, M: 14 };
+// Test 2 : spécification officielle du CNEE (session de décembre 2026, informatique, qualifiant) : QCM, 3 h ;
+// composante 1 sciences de l'éducation 20 % (psychologie 40, sociologie 40, évaluation et soutien 20),
+// composante 2 didactique de l'informatique 80 % (planification, gestion, évaluation, remédiation : 25 % chacun ;
+// la maîtrise du curriculum fait partie de l'axe 1). 70 QCM comme en 2025 : 14 + 56.
+export const T2_SPEC = 'Spécification du test 2, CNEE, session de décembre 2026';
+export const T2_PLAN = { A1: 6, A2: 5, A7: 3, D1: 8, M: 6, D2: 14, D3: 14, D4: 14 };
+export const T2_SIZE = Object.values(T2_PLAN).reduce((t, n) => t + n, 0);
 export function test2Set(rng = Math.random) {
-  const from = (g, n) => shuffleWith(qcmOf((x) => x.part[0] === g), rng).slice(0, n);
-  return [...from('A', T2_PLAN.A), ...shuffleWith([...from('D', T2_PLAN.D), ...from('M', T2_PLAN.M)], rng)];
+  const used = new Set();
+  const from = (id, n) => {
+    const pick = shuffleWith(qcmOf((x) => (id === 'M' ? x.part[0] === 'M' : x.part === id) && !used.has(x.id)), rng).slice(0, n);
+    pick.forEach((x) => used.add(x.id)); return pick;
+  };
+  const edu = ['A1', 'A2', 'A7'].flatMap((id) => from(id, T2_PLAN[id]));
+  const dida = ['D1', 'M', 'D2', 'D3', 'D4'].flatMap((id) => from(id, T2_PLAN[id]));
+  return [...shuffleWith(edu, rng), ...shuffleWith(dida, rng)];
 }
 const round = (x, step) => Math.round(x / step) * step;
 /** Note sur 20 d'un test de QCM : `weight(i)` donne le barème de la question i (1 par défaut). */

@@ -26,7 +26,7 @@ import {
   QUESTIONS, levelsOf, annalesStart, levelYear, isYearStart, levelName, letters, hintFor, correctFeedback, wrongFeedback, createExamStore,
   blancSet, byId, conceptFor, predStart, isPredLevel, PRED_YEAR,
   positionSet, analyzePosition, shuffleArr, shuffled, bandOf, levelOfScore, MASTERY_BANDS, POSITION_PLAN, exampleFor,
-  EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
+  EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, T2_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
 import { SITUATIONS_INFO, situationById } from './data/situations-info.js';
 import { conceptTitle } from './data/concept-titles.js';
@@ -667,7 +667,7 @@ function blancScreen(st) {
         opt('t1q', 'Format QCM (sujet 2025)', `${T1_SIZE} QCM sur des situations professionnelles · barème 1 / 1,25 / 1,5 point · 3 h`, () => runQcm('t1q')),
         opt('t1r', 'Format rédaction (sujets 2022-2024)', 'Une situation longue en informatique · réponses rédigées · corrigé et grille d’auto-évaluation · 3 h', runRedaction)),
       h('section', { class: 'ex-card ex-test' }, testHead(T.t2),
-        opt('t2', 'Format QCM (sujet 2025)', `${T2_PLAN.A + T2_PLAN.D + T2_PLAN.M} QCM : Q1–Q${T2_PLAN.A} sciences de l’éducation, puis ${T2_PLAN.D + T2_PLAN.M} questions d’informatique (didactique et programme du TC) · 3 h`, () => runQcm('t2'))),
+        opt('t2', 'Format QCM (spécification 2026)', `${T2_SIZE} QCM : sciences de l’éducation 20 % (${T2_PLAN.A1 + T2_PLAN.A2 + T2_PLAN.A7} questions), didactique de l’informatique 80 % (planification, gestion, évaluation, remédiation : ${T2_PLAN.D2} chacune) · 3 h`, () => runQcm('t2'))),
       h('section', { class: 'ex-card ex-test ex-test-mini' },
         opt('express', 'Entraînement rapide', '20 QCM mélangés (12 didactique, 4 TC, 4 sciences de l’éducation) · 25 minutes', () => runQcm('express'))),
       ...(s.blanc.length ? [h('div', { class: 'ex-history' }, h('h3', null, 'Tes derniers résultats'), h('ol', null, s.blanc.map((b) => h('li', { class: isEliminated(b.score) ? 'ko' : null },

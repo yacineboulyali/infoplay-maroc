@@ -390,13 +390,15 @@ test('examen 2026 : test 1 en 60 QCM de situations, barème 1 / 1,25 / 1,5 (80 p
   assert.equal(scoreQcm(set, set.map((q, i) => (i < 10 ? q.answer : -1)), t1Weight), 2.5);
 });
 
-test('examen 2026 : test 2 en 70 QCM, Q1–Q20 sciences de l’éducation puis 50 d’informatique', () => {
+test('examen 2026 : test 2 conforme à la spécification (20 % sciences de l’éducation, 80 % didactique)', () => {
   const set = test2Set();
   assert.equal(set.length, 70);
-  assert.ok(set.slice(0, 20).every((q) => q.part[0] === 'A'));
-  const n = (g) => set.slice(20).filter((q) => q.part[0] === g).length;
-  assert.deepEqual([n('D'), n('M')], [36, 14]);
   assert.equal(new Set(set.map((q) => q.id)).size, 70);
+  assert.ok(set.slice(0, 14).every((q) => q.part[0] === 'A'));
+  const n = (f) => set.filter(f).length;
+  assert.deepEqual([n((q) => q.part === 'A1'), n((q) => q.part === 'A2'), n((q) => q.part === 'A7')], [6, 5, 3]);
+  // Axes de didactique à 25 % chacun : D1 (avec le curriculum, M) = D2 = D3 = D4 = 14.
+  assert.deepEqual([n((q) => q.part === 'D1' || q.part[0] === 'M'), n((q) => q.part === 'D2'), n((q) => q.part === 'D3'), n((q) => q.part === 'D4')], [14, 14, 14, 14]);
 });
 
 test('situations du test 1 : cadre complet, 20 points, grilles cohérentes', () => {
