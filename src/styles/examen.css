@@ -1397,3 +1397,39 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 .ex-sit-recap{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .ex-sit-recap li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--ex-card);border:1px solid var(--ex-line)}
 @media (max-width:720px){.ex-sit-top{position:static}.ex-sit-qcard{scroll-margin-top:70px}}
+
+/* ---------- Sous-plateforme « Spécification 2026 » (test 2) ---------- */
+.ex-spec-tile{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border-radius:var(--ex-r);border:2px solid color-mix(in srgb,var(--ex-pri) 45%,transparent);background:color-mix(in srgb,var(--ex-pri) 10%,var(--ex-card));text-decoration:none;color:inherit;box-shadow:var(--ex-sh)}
+.ex-spec-tile-i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--ex-pri);color:#fff;flex:none}
+.ex-spec-tile-i .ex-nav-ico svg{width:26px;height:26px}
+.ex-spec-tile b{display:block}
+.ex-spec-tile small{display:block;color:var(--ex-mut);margin-top:2px}
+.ex-spec-tile .ex-chev{margin-inline-start:auto}
+.ex-spec{display:flex;flex-direction:column;gap:14px}
+.ex-spec-head h2{margin:.2em 0 .4em}
+.ex-spec-meter{margin:10px 0}
+.ex-spec-meter small{display:block;color:var(--ex-mut);margin-bottom:4px}
+.ex-spec-ch{display:flex;align-items:center;gap:12px}
+.ex-spec-w{flex:none;font-weight:800;font-size:1.15rem;padding:8px 12px;border-radius:12px;background:var(--ex-pri);color:#fff}
+.ex-spec-dom{margin-top:12px;padding:12px;border-radius:var(--ex-r);border-inline-start:5px solid var(--c);background:color-mix(in srgb,var(--c) 6%,var(--ex-card))}
+.ex-spec-dom h3{display:flex;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:1.02rem;color:var(--c)}
+.ex-spec-dom h3 small{color:var(--ex-mut);font-weight:600}
+.ex-spec-subs{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.ex-spec-sub{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--ex-card);border:1px solid var(--ex-line,rgba(0,0,0,.08));text-decoration:none;color:inherit;height:100%}
+.ex-spec-sub:hover,.ex-spec-sub:focus-visible{border-color:var(--c)}
+.ex-spec-id{flex:none;display:inline-grid;place-items:center;min-width:38px;height:28px;padding:0 6px;border-radius:8px;background:var(--c,var(--ex-pri));color:#fff;font-weight:800;font-size:.85rem}
+.ex-spec-sb{flex:1;min-width:0}
+.ex-spec-sb b{display:block;font-size:.95rem;line-height:1.3}
+.ex-spec-sb small{display:block;color:var(--ex-mut);margin:3px 0 6px}
+.ex-spec-crumb{display:block;color:var(--ex-mut)}
+.ex-spec-h3{margin:6px 2px 0}
+.ex-spec-fiche{border-inline-start:5px solid var(--c)}
+.ex-spec-fiche h4{margin:0 0 .4em;color:var(--c)}
+.ex-spec-fiche p{line-height:1.7}
+.ex-spec-keys{margin:.4em 0;padding-inline-start:1.2em}
+.ex-spec-keys li{margin:.25em 0;font-weight:600}
+.ex-spec-bilan{margin-top:14px;text-align:start}
+.ex-spec-tab{width:100%;border-collapse:collapse;margin:6px 0 10px}
+.ex-spec-tab th,.ex-spec-tab td{padding:6px 8px;border-bottom:1px solid var(--ex-line,rgba(0,0,0,.08));text-align:start}
+.ex-spec-tab tr.ko td{color:#dc2626;font-weight:700}
+.ex-spec-weak{padding-inline-start:1.2em}

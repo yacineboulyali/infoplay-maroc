@@ -29,6 +29,7 @@ import {
   EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, T2_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
 import { SITUATIONS_INFO, situationById } from './data/situations-info.js';
+import { SPEC, SPEC_SOURCE, SPEC_PLAN, SPEC_SIZE, subById, domainById, specOf, specQuestions, specExamSet, specCoverage, ficheOf } from './spec.js';
 import { conceptTitle } from './data/concept-titles.js';
 import { LESSON_EXAMPLES } from './data/lesson-examples.js';
 import { trBtn, trLine, trBlock, trOpt } from './tr-ui.js';
@@ -102,6 +103,7 @@ function topbar(st, { title = 'Examen pro', back = null } = {}) {
 // Onglet actif, déduit de l'adresse.
 function activeTab() {
   const hs = location.hash;
+  if (hs.includes('/spec')) return 'spec';
   if (hs.includes('/revision')) return 'rev';
   if (hs.includes('/blanc')) return 'blanc';
   if (hs.includes('/situations')) return 'sit';
@@ -116,6 +118,7 @@ function topMenu() {
   return h('nav', { class: 'ex-tnav', 'aria-label': 'Menu du module' },
     it('hub', 'hub', 'Parcours', BASE), it('diag', 'diag', 'Diagnostic', BASE + '/diagnostic'),
     it('sit', 'sit', 'Test 1 · Situations', BASE + '/situations'),
+    it('spec', 'spec', 'Test 2 · Spécification', BASE + '/spec'),
     it('rev', 'rev', 'Révision', BASE + '/revision'), it('blanc', 'blanc', 'Examen blanc', BASE + '/blanc'));
 }
 // Icônes plates monochromes (trait = couleur du texte), dessinées dans le code.
@@ -124,6 +127,7 @@ const NAV_ICONS = {
   rev: '<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5"/><path d="M20 3.5v5h-5"/>',
   blanc: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h4.5"/>',
   diag: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  spec: '<path d="M9 4h6v3H9z"/><path d="M15 5.5h2.5A1.5 1.5 0 0 1 19 7v12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V7a1.5 1.5 0 0 1 1.5-1.5H9"/><path d="m8.5 13 2 2 4-4.5"/>',
   sit: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4M7 8.5h6M7 12h10"/>',
   profil: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
 };
@@ -195,7 +199,7 @@ function hub(st) {
         h('p', { class: 'ex-intro' }, 'Prépare l’examen d’aptitude professionnelle d’informatique (secondaire qualifiant) : une leçon animée, puis des niveaux de QCM corrigés et expliqués.'),
         hero, h('div', { class: 'ex-cand-row' }, cta, quick)),
       h('section', { class: 'ex-diag', 'aria-label': 'Diagnostic' }, positionCard(st))),
-    h('div', { class: 'ex-lessons' }, notesHub(), ...groups)), bottomNav('hub')];
+    h('div', { class: 'ex-lessons' }, specTile(st), notesHub(), ...groups)), bottomNav('hub')];
 }
 // Accès aux situations longues du test 1 (rédaction + auto-évaluation), en tête du groupe S.
 function situationsTile(st) {
@@ -424,9 +428,14 @@ function typeHint(q) {
 }
 
 // ---------- Lecteur de QCM (niveaux et révision) ----------
-function quizPlayer(st, { mode, part, k }) {
+function quizPlayer(st, { mode, part, k, sub }) {
   let list; let closeHref;
-  if (mode === 'level') {
+  if (mode === 'spec') {
+    // Sous-domaine de la spécification : 10 questions, d'abord celles jamais réussies au premier essai.
+    const all = specQuestions(sub); const sp = st.state.spec || {};
+    list = [...shuffleArr(all.filter((q) => sp[q.id] !== 1)), ...shuffleArr(all.filter((q) => sp[q.id] === 1))].slice(0, 10);
+    closeHref = `${BASE}/spec/${encodeURIComponent(sub)}`;
+  } else if (mode === 'level') {
     const lv = levelsOf(part.id);
     if (!lv[k] || !st.isLevelOpen(part.id, k)) { go(`${BASE}/p/${part.id}`); return h('div'); }
     list = lv[k]; closeHref = `${BASE}/p/${part.id}`;
@@ -555,6 +564,7 @@ function quizPlayer(st, { mode, part, k }) {
       checkBtn.disabled = true;
       if (ok) {
         if (attempt === 1) R.firstTry++;
+        if (attempt === 1 && mode === 'spec') st.specMark(q.id, true);
         st.answer(q, { ok: true, attempt, combo: 0, hinted, review: mode === 'review' });
         opts.children[selected].classList.add('ok');
         sfx('correct'); vibrate(30);
@@ -562,6 +572,7 @@ function quizPlayer(st, { mode, part, k }) {
         return;
       }
       R.mistakes++;
+      if (attempt === 1 && mode === 'spec') st.specMark(q.id, false);
       if (attempt === 1) st.answer(q, { ok: false, attempt: 1, combo: 0, hinted, review: mode === 'review' });
       opts.children[selected].classList.add('ko');
       sfx('wrong'); vibrate([60, 40, 60]);
@@ -599,8 +610,8 @@ function quizPlayer(st, { mode, part, k }) {
     const lv = mode === 'level' ? levelsOf(part.id) : [];
     const pr = mode === 'level' ? st.partProgress(part.id) : null;
     root.replaceChildren(h('section', { class: 'ex-end' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, mode === 'level' ? examIcon('screen-level-done', '🏁', { size: 72 }) : examIcon('screen-review', '♻️', { size: 72 })),
-      h('h2', { tabindex: '-1' }, mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : 'Révision terminée !'),
+      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, mode === 'review' ? examIcon('screen-review', '♻️', { size: 72 }) : examIcon('screen-level-done', '🏁', { size: 72 })),
+      h('h2', { tabindex: '-1' }, mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : mode === 'spec' ? `${sub} · série terminée !` : 'Révision terminée !'),
       h('div', { class: 'ex-end-stats' },
         h('span', null, h('b', null, `${R.firstTry}/${list.length}`), h('small', null, 'réussies du 1er coup')),
         h('span', null, h('b', null, `${Math.round(ratio * 100)} %`), h('small', null, 'taux de réussite'))),
@@ -608,7 +619,8 @@ function quizPlayer(st, { mode, part, k }) {
       h('div', { class: 'ex-actions col' },
         mode === 'level' && k + 1 < lv.length ? h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${part.id}/n/${k + 1}` }, `${levelName(part.id, k + 1, false)} →`) : null,
         mode === 'review' && st.state.review.length ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'review' }); root.replaceWith(...[].concat(v)); } }, `Encore ${Math.min(10, st.state.review.length)} questions`) : null,
-        h('a', { class: 'ex-btn', href: mode === 'level' ? `${BASE}/p/${part.id}` : BASE }, 'Retour'))));
+        mode === 'spec' ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'spec', sub }); root.replaceWith(...[].concat(v)); window.scrollTo(0, 0); } }, 'Encore 10 questions') : null,
+        h('a', { class: 'ex-btn', href: mode === 'level' ? `${BASE}/p/${part.id}` : mode === 'spec' ? closeHref : BASE }, 'Retour'))));
     root.querySelector('h2')?.focus();
   };
   render();
@@ -644,6 +656,73 @@ function eliminatedNote(score) {
 function testHead(t) {
   return h('header', { class: 'ex-test-h' }, h('span', { class: 'ex-test-n' }, `Test ${t.n}`),
     h('div', null, h('b', { lang: 'ar', dir: 'rtl' }, t.ar), h('small', null, `${t.fr} · ${t.time} · 3 h · coefficient 1`)));
+}
+
+/**
+ * Passation d'un examen en QCM, comme le jour J : chronomètre, pas de correction avant la remise, retour possible
+ * aux questions précédentes, puis note, correction détaillée et questions ratées ajoutées à la révision.
+ * o = { set, minutes, weight, label, closeHref, showPts, done(score, set, answers) → nœud affiché sous la note, again, other }
+ */
+function qcmExam(st, root, o) {
+  const cfg = o;
+  const set = cfg.set.map((q) => shuffled(q)); const ans = new Array(set.length).fill(null); let i = 0;
+  const timer = countdown(cfg.minutes * 60, () => finish());
+  window.scrollTo(0, 0);
+  const show = () => {
+    const q = set[i]; const p = partById(q.part); const lastQ = i === set.length - 1;
+    const nextBtn = h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: ans[i] == null, onclick: () => {
+      if (!lastQ) { i++; show(); window.scrollTo(0, 0); return; }
+      const blank = ans.filter((a) => a == null).length;
+      if (blank && !confirm(`${blank} question(s) sans réponse. Rendre la copie quand même ?`)) return;
+      finish();
+    } }, lastQ ? 'Rendre ma copie' : 'Question suivante');
+    const prevBtn = i > 0 ? h('button', { type: 'button', class: 'ex-btn', onclick: () => { i--; show(); window.scrollTo(0, 0); } }, 'Précédente') : null;
+    const opts = h('div', { class: 'ex-opts' }, q.options.map((o, k) => h('button', { type: 'button', class: 'ex-opt' + (ans[i] === k ? ' sel' : ''), onclick: () => {
+      ans[i] = k; [...opts.children].forEach((c, j) => c.classList.toggle('sel', j === k)); nextBtn.disabled = false;
+    } }, h('span', { class: 'ex-letter' }, letters(q.lang)[k]), h('span', null, o, trOpt(o, q.lang)))));
+    const pts = o.showPts ? ` · ${fmtPts(cfg.weight(i))} pt` : '';
+    root.replaceChildren(h('div', { class: 'ex-player', style: `--c:${p.color}` },
+      h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: o.closeHref, 'aria-label': 'Abandonner', onclick: () => timer.stop() }, '✕'),
+        h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), timer.clock),
+      h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
+        h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${i + 1}/${set.length}${pts}`), trBtn(q.lang)),
+        h('h2', { class: qClass(q), tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
+      h('footer', { class: 'ex-foot ex-foot-2' }, prevBtn, nextBtn)));
+  };
+  const finish = () => {
+    timer.stop();
+    const good = set.filter((q, k) => ans[k] === q.answer).length;
+    const score = scoreQcm(set, ans, cfg.weight);
+    const extra = o.done(score, set, ans);
+    audio.play(score >= 14 ? 'complete' : score >= 10 ? 'success' : 'error');
+    root.replaceChildren(
+      h('section', { class: 'ex-end' },
+        h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, score >= 14 ? examIcon('screen-blanc-high', '🏆', { size: 72 }) : score >= 10 ? examIcon('screen-blanc-mid', '👍', { size: 72 }) : examIcon('screen-blanc-low', '📚', { size: 72 })),
+        h('small', null, o.label),
+        h('h2', { tabindex: '-1' }, `${fmtPts(score)}/20`),
+        eliminatedNote(score),
+        h('p', null, score >= 14 ? 'Excellent niveau : tu es prêt pour le jour J.' : score >= 10 ? 'La moyenne est là. Revois les questions ratées ci-dessous.' : 'Continue l’entraînement : les questions ratées sont ajoutées à ta révision.'),
+        h('div', { class: 'ex-end-stats' }, h('span', null, h('b', null, `${good}/${set.length}`), h('small', null, 'bonnes réponses'))), extra),
+      h('div', { class: 'ex-tr-row' }, trBtn('fr')),
+      h('ol', { class: 'ex-correction' }, set.map((q, k) => {
+        const ok = ans[k] === q.answer;
+        if (!ok && !st.state.review.includes(q.id)) st.state.review.push(q.id);
+        return h('li', { class: ok ? 'ok' : 'ko', ...langAttrs(q.lang) },
+          h('details', null, h('summary', null, h('span', { 'aria-hidden': 'true' }, ok ? '✓ ' : '✗ '), q.q, trLine(q.q, q.lang)),
+            ans[k] != null && !ok ? h('p', { class: 'ex-yours' }, `${q.lang === 'ar' ? 'جوابك' : 'Ta réponse'} : ${letters(q.lang)[ans[k]]}. ${q.options[ans[k]]}`, trOpt(q.options[ans[k]], q.lang)) : null,
+            h('p', { class: 'ex-reveal' }, `${q.lang === 'ar' ? 'الجواب الصحيح' : 'Bonne réponse'} : ${letters(q.lang)[q.answer]}. ${q.options[q.answer]}`, trOpt(q.options[q.answer], q.lang)),
+            h('div', { class: 'ex-fbx' },
+              q.just ? h('p', null, q.just) : null,
+              h('p', null, conceptFor(q).why),
+              exampleBox(exampleFor(q), q.lang, null, '')),
+            examNote(q),
+            h('p', { class: 'ex-src' }, '📚 ', q.src || conceptFor(q).src)));
+      })),
+      h('div', { class: 'ex-actions col' }, h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: o.again }, 'Recommencer ce test'), h('button', { type: 'button', class: 'ex-btn', onclick: o.other }, 'Autre test'), h('a', { class: 'ex-btn ex-ghost', href: BASE }, 'Retour au parcours')));
+    st.save();
+    window.scrollTo(0, 0);
+  };
+  show();
 }
 
 function blancScreen(st) {
@@ -682,64 +761,8 @@ function blancScreen(st) {
       t1q: { set: test1QcmSet(), minutes: T.t1.minutes, weight: t1Weight },
       t2: { set: test2Set(), minutes: T.t2.minutes, weight: () => 1 },
     }[kind];
-    const set = cfg.set.map((q) => shuffled(q)); const ans = new Array(set.length).fill(null); let i = 0;
-    const timer = countdown(cfg.minutes * 60, () => finish());
-    window.scrollTo(0, 0);
-    const show = () => {
-      const q = set[i]; const p = partById(q.part); const lastQ = i === set.length - 1;
-      const nextBtn = h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: ans[i] == null, onclick: () => {
-        if (!lastQ) { i++; show(); window.scrollTo(0, 0); return; }
-        const blank = ans.filter((a) => a == null).length;
-        if (blank && !confirm(`${blank} question(s) sans réponse. Rendre la copie quand même ?`)) return;
-        finish();
-      } }, lastQ ? 'Rendre ma copie' : 'Question suivante');
-      const prevBtn = i > 0 ? h('button', { type: 'button', class: 'ex-btn', onclick: () => { i--; show(); window.scrollTo(0, 0); } }, 'Précédente') : null;
-      const opts = h('div', { class: 'ex-opts' }, q.options.map((o, k) => h('button', { type: 'button', class: 'ex-opt' + (ans[i] === k ? ' sel' : ''), onclick: () => {
-        ans[i] = k; [...opts.children].forEach((c, j) => c.classList.toggle('sel', j === k)); nextBtn.disabled = false;
-      } }, h('span', { class: 'ex-letter' }, letters(q.lang)[k]), h('span', null, o, trOpt(o, q.lang)))));
-      const pts = kind === 't1q' ? ` · ${fmtPts(cfg.weight(i))} pt` : '';
-      root.replaceChildren(h('div', { class: 'ex-player', style: `--c:${p.color}` },
-        h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: BASE + '/blanc', 'aria-label': 'Abandonner', onclick: () => timer.stop() }, '✕'),
-          h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), timer.clock),
-        h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
-          h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${i + 1}/${set.length}${pts}`), trBtn(q.lang)),
-          h('h2', { class: qClass(q), tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
-        h('footer', { class: 'ex-foot ex-foot-2' }, prevBtn, nextBtn)));
-    };
-    const finish = () => {
-      timer.stop();
-      const good = set.filter((q, k) => ans[k] === q.answer).length;
-      const score = scoreQcm(set, ans, cfg.weight);
-      st.blancDone(score, kind);
-      audio.play(score >= 14 ? 'complete' : score >= 10 ? 'success' : 'error');
-      root.replaceChildren(
-        h('section', { class: 'ex-end' },
-          h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, score >= 14 ? examIcon('screen-blanc-high', '🏆', { size: 72 }) : score >= 10 ? examIcon('screen-blanc-mid', '👍', { size: 72 }) : examIcon('screen-blanc-low', '📚', { size: 72 })),
-          h('small', null, BLANC_KIND[kind]),
-          h('h2', { tabindex: '-1' }, `${fmtPts(score)}/20`),
-          eliminatedNote(score),
-          h('p', null, score >= 14 ? 'Excellent niveau : tu es prêt pour le jour J.' : score >= 10 ? 'La moyenne est là. Revois les questions ratées ci-dessous.' : 'Continue l’entraînement : les questions ratées sont ajoutées à ta révision.'),
-          h('div', { class: 'ex-end-stats' }, h('span', null, h('b', null, `${good}/${set.length}`), h('small', null, 'bonnes réponses')))),
-        h('div', { class: 'ex-tr-row' }, trBtn('fr')),
-        h('ol', { class: 'ex-correction' }, set.map((q, k) => {
-          const ok = ans[k] === q.answer;
-          if (!ok && !st.state.review.includes(q.id)) st.state.review.push(q.id);
-          return h('li', { class: ok ? 'ok' : 'ko', ...langAttrs(q.lang) },
-            h('details', null, h('summary', null, h('span', { 'aria-hidden': 'true' }, ok ? '✓ ' : '✗ '), q.q, trLine(q.q, q.lang)),
-              ans[k] != null && !ok ? h('p', { class: 'ex-yours' }, `${q.lang === 'ar' ? 'جوابك' : 'Ta réponse'} : ${letters(q.lang)[ans[k]]}. ${q.options[ans[k]]}`, trOpt(q.options[ans[k]], q.lang)) : null,
-              h('p', { class: 'ex-reveal' }, `${q.lang === 'ar' ? 'الجواب الصحيح' : 'Bonne réponse'} : ${letters(q.lang)[q.answer]}. ${q.options[q.answer]}`, trOpt(q.options[q.answer], q.lang)),
-              h('div', { class: 'ex-fbx' },
-                q.just ? h('p', null, q.just) : null,
-                h('p', null, conceptFor(q).why),
-                exampleBox(exampleFor(q), q.lang, null, '')),
-              examNote(q),
-              h('p', { class: 'ex-src' }, '📚 ', conceptFor(q).src)));
-        })),
-        h('div', { class: 'ex-actions col' }, h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => runQcm(kind) }, 'Recommencer ce test'), h('button', { type: 'button', class: 'ex-btn', onclick: intro }, 'Autre test'), h('a', { class: 'ex-btn ex-ghost', href: BASE }, 'Retour au parcours')));
-      st.save();
-      window.scrollTo(0, 0);
-    };
-    show();
+    qcmExam(st, root, { ...cfg, label: BLANC_KIND[kind], closeHref: BASE + '/blanc', showPts: kind === 't1q',
+      done: (score) => { st.blancDone(score, kind); return null; }, again: () => runQcm(kind), other: intro });
   }
 
   // ----- Test 1 rédigé : une situation longue, la moins récemment travaillée -----
@@ -1118,6 +1141,109 @@ function moduleClick(e) { if (e.target.closest('button:not([disabled]),a,summary
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('.ex-layer') && e.target.closest('button:not(.ex-trbtn)')) sfx('click'); });
 
 // ---------- Point d'entrée ----------
+
+// ---------- Sous-plateforme « Spécification 2026 » : le test 2 organisé selon la grille officielle du CNEE ----------
+// Composante 1 (علوم التربية, 20 %, en arabe) et composante 2 (didactique de l'informatique, 80 %, en français),
+// 7 domaines et 26 sous-domaines. Chaque sous-domaine : une fiche « à retenir », des séries de 10 QCM corrigés et
+// expliqués (questions de la banque rangées dans la spécification + questions rédigées pour les sous-domaines peu
+// couverts), et un examen blanc de 70 QCM qui respecte les poids de chaque domaine.
+const specMastery = (st) => {
+  const cov = specCoverage(st); const total = cov.reduce((t, c) => t + c.total, 0); const ok = cov.reduce((t, c) => t + c.ok, 0);
+  return { cov, total, ok, ratio: total ? ok / total : 0 };
+};
+function specTile(st) {
+  const m = specMastery(st); const last = st.state.specExam?.[0];
+  return h('a', { class: 'ex-spec-tile', href: BASE + '/spec' },
+    h('span', { class: 'ex-spec-tile-i', 'aria-hidden': 'true' }, navIcon('spec')),
+    h('span', null, h('b', null, 'Test 2 · préparation selon la spécification officielle 2026'),
+      h('small', null, `علوم التربية 20 % · didactique de l’informatique 80 % · 26 sous-domaines, fiches et QCM · ${Math.round(m.ratio * 100)} % maîtrisé${last ? ` · dernier examen ${fmtPts(last.score)}/20` : ''}`)),
+    h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '›'));
+}
+function specHub(st) {
+  const m = specMastery(st); const byId = Object.fromEntries(m.cov.map((c) => [c.id, c]));
+  const last = st.state.specExam?.[0];
+  const head = h('section', { class: 'ex-card ex-spec-head' },
+    h('h2', { tabindex: '-1' }, 'Test 2 · علوم التربية وديداكتيك المعلوميات'),
+    h('p', { class: 'ex-muted' }, SPEC_SOURCE),
+    h('ul', { class: 'ex-rules' },
+      h('li', null, `Questions à choix multiples uniquement · 3 heures · coefficient 1 · note sur 20, éliminatoire sous ${EXAM_2026.eliminatory}/20.`),
+      h('li', null, 'Composante 1 · sciences de l’éducation (20 %, en arabe) : psychologie 40, sociologie 40, évaluation et soutien 20.'),
+      h('li', null, 'Composante 2 · didactique de l’informatique (80 %, en français) : planification, gestion, évaluation, remédiation, 25 % chacune.')),
+    h('div', { class: 'ex-spec-meter' }, h('small', null, `Maîtrise globale : ${m.ok}/${m.total} questions réussies du premier coup`), progBar(m.ratio, 'Maîtrise de la spécification')),
+    h('div', { class: 'ex-actions' },
+      h('a', { class: 'ex-btn ex-primary', href: BASE + '/spec/blanc' }, `Examen blanc conforme · ${SPEC_SIZE} QCM · 3 h`),
+      last ? h('span', { class: 'ex-test-last' + (isEliminated(last.score) ? ' ko' : '') }, `Dernier : ${fmtPts(last.score)}/20`) : null));
+  const comps = SPEC.map((c) => h('section', { class: 'ex-group ex-spec-comp', ...langAttrs(c.lang) },
+    h('header', { class: 'ex-spec-ch' }, h('span', { class: 'ex-spec-w' }, `${c.weight} %`), h('div', null, h('h2', null, c.title), h('p', null, c.note))),
+    c.domains.map((d) => h('div', { class: 'ex-spec-dom', style: `--c:${d.color}` },
+      h('h3', null, h('span', null, d.title), h('small', null, c.id === 'C1' ? `الوزن ${d.weight}` : `${d.weight} %`)),
+      h('ol', { class: 'ex-spec-subs' }, d.subs.map((x) => {
+        const cv = byId[x.id];
+        return h('li', null, h('a', { class: 'ex-spec-sub', href: `${BASE}/spec/${x.id}` },
+          h('span', { class: 'ex-spec-id' }, x.id),
+          h('span', { class: 'ex-spec-sb' }, h('b', null, x.title),
+            h('small', null, c.lang === 'ar' ? `${cv.total} سؤالا · ${cv.ok} متقنة · ${cv.fiches} بطاقة` : `${cv.total} questions · ${cv.ok} maîtrisées · fiche ${cv.fiches ? '✓' : '—'}`),
+            progBar(cv.total ? cv.ok / cv.total : 0, x.title))));
+      }))))));
+  const hist = st.state.specExam?.length ? h('div', { class: 'ex-history' }, h('h3', null, 'Tes examens blancs conformes'),
+    h('ol', null, st.state.specExam.map((b) => h('li', { class: isEliminated(b.score) ? 'ko' : null }, h('b', null, `${fmtPts(b.score)}/20`), ' · ', new Date(b.at).toLocaleDateString('fr-FR'))))) : null;
+  return [topbar(st, { title: 'Test 2 · Spécification 2026', back: BASE }), h('div', { class: 'ex-body ex-spec' }, head, ...comps, hist), bottomNav('blanc')];
+}
+function specSubPage(st, x) {
+  const c = SPEC.find((k) => k.id === x.comp); const d = domainById(x.domain); const ar = x.lang === 'ar';
+  const cv = specCoverage(st).find((k) => k.id === x.id); const fiches = ficheOf(x.id);
+  const gen = specQuestions(x.id).filter((q) => q.spec).length;
+  return [topbar(st, { title: `${x.id} · ${ar ? 'علوم التربية' : 'Didactique'}`, back: BASE + '/spec' }), h('div', { class: 'ex-body ex-spec', style: `--c:${d.color}` },
+    h('section', { class: 'ex-card ex-spec-head', ...langAttrs(x.lang) },
+      h('small', { class: 'ex-spec-crumb' }, `${c.title} › ${d.title}`),
+      h('h2', { tabindex: '-1' }, h('span', { class: 'ex-spec-id' }, x.id), ' ', x.title),
+      h('div', { class: 'ex-spec-meter' }, h('small', null, ar ? `${cv.ok}/${cv.total} سؤالا متقنة من المحاولة الأولى` : `${cv.ok}/${cv.total} questions réussies du premier coup`), progBar(cv.total ? cv.ok / cv.total : 0, x.title)),
+      h('p', { class: 'ex-muted' }, ar ? `${cv.total - gen} سؤالا من بنك المنصة و${gen} سؤالا محررة لهذا المجال، مع تغذية راجعة لكل اختيار وتلميحات.` : `${cv.total - gen} questions de la banque et ${gen} rédigées pour ce sous-domaine, avec feedback pour chaque option et indices.`),
+      h('div', { class: 'ex-actions' }, h('a', { class: 'ex-btn ex-primary', href: `${BASE}/spec/${x.id}/quiz` }, ar ? 'تمرن · 10 أسئلة' : 'S’entraîner · 10 questions'))),
+    h('h3', { class: 'ex-spec-h3', ...langAttrs(x.lang) }, ar ? 'بطاقة «ما يجب تذكره»' : 'Fiche « à retenir »'),
+    ...fiches.map((f) => h('article', { class: 'ex-card ex-spec-fiche', ...langAttrs(x.lang) },
+      h('h4', null, f.t), h('p', null, f.p),
+      h('ul', { class: 'ex-spec-keys' }, f.keys.map((k) => h('li', null, k))),
+      h('p', { class: 'ex-src' }, '📚 ', f.src)))), bottomNav('blanc')];
+}
+function specExamScreen(st) {
+  const root = h('div', { class: 'ex-body' });
+  const intro = () => {
+    root.replaceChildren(h('section', { class: 'ex-card ex-blanc-intro' },
+      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-blanc', '📜', { size: 72 })),
+      h('h2', { tabindex: '-1' }, 'Examen blanc · test 2 conforme à la spécification 2026'),
+      h('p', { class: 'ex-muted' }, SPEC_SOURCE),
+      h('ul', { class: 'ex-rules' },
+        h('li', null, `${SPEC_SIZE} QCM en 3 heures, notés sur 20 · note éliminatoire sous ${EXAM_2026.eliminatory}/20.`),
+        h('li', null, `Sciences de l’éducation (20 %, en arabe) : ${SPEC_PLAN.PSY} psychologie, ${SPEC_PLAN.SOC} sociologie, ${SPEC_PLAN.EVA} évaluation et soutien.`),
+        h('li', null, `Didactique de l’informatique (80 %) : ${SPEC_PLAN.AX1} questions par axe (planification, gestion, évaluation, remédiation), tous les sous-domaines représentés.`),
+        h('li', null, 'Pas d’indice ni de correction avant la remise. Le bilan par domaine indique quoi réviser.')),
+      h('div', { class: 'ex-actions col' }, h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: run }, 'Commencer (3 h)'), h('a', { class: 'ex-btn', href: BASE + '/spec' }, 'Retour à la spécification'))));
+    root.querySelector('h2')?.focus();
+  };
+  const run = () => qcmExam(st, root, { set: specExamSet(), minutes: 180, weight: () => 1, label: 'Test 2 · spécification 2026', closeHref: BASE + '/spec', showPts: false,
+    done: (score, set, ans) => {
+      const dom = {}; const sub = {};
+      set.forEach((q, k) => {
+        const sid = specOf(q); const did = subById(sid).domain; const ok = ans[k] === q.answer;
+        (dom[did] = dom[did] || [0, 0])[1]++; if (ok) dom[did][0]++;
+        (sub[sid] = sub[sid] || [0, 0])[1]++; if (ok) sub[sid][0]++;
+      });
+      st.specExamDone(score, dom);
+      const weak = Object.entries(sub).filter(([, [g, n]]) => g / n < 0.5).map(([id]) => subById(id));
+      return h('div', { class: 'ex-spec-bilan' },
+        h('h3', null, 'Bilan par domaine'),
+        h('table', { class: 'ex-spec-tab' }, h('tbody', null, Object.keys(SPEC_PLAN).map((id) => {
+          const [g, n] = dom[id] || [0, 0]; const dd = domainById(id);
+          return h('tr', { class: n && g / n < 0.5 ? 'ko' : null }, h('th', { scope: 'row' }, dd.title), h('td', null, `${g}/${n}`), h('td', null, n ? `${Math.round((g / n) * 100)} %` : '—'));
+        }))),
+        weak.length ? h('div', null, h('h3', null, 'Sous-domaines à retravailler'), h('ul', { class: 'ex-spec-weak' }, weak.map((w) => h('li', null, h('a', { href: `${BASE}/spec/${w.id}` }, `${w.id} · ${w.title}`))))) : null);
+    },
+    again: run, other: intro });
+  intro();
+  return [topbar(st, { title: 'Examen blanc · spécification', back: BASE + '/spec' }), root, bottomNav('blanc')];
+}
+
 export function examenScreen(q, pid) {
   if (!hasAccess()) {
     const main = h('main', { id: 'main', class: 'ex-app ex-locked', 'data-own-sound': '', onclick: moduleClick });
@@ -1133,6 +1259,10 @@ export function examenScreen(q, pid) {
   else if (sub[0] === 'notes' && NOTES_GLOBAL[sub[1]]) view = globalNotesPage(st, NOTES_GLOBAL[sub[1]]);
   else if (p && sub[2] === 'n' && /^\d+$/.test(sub[3] || '')) view = quizPlayer(st, { mode: 'level', part: p, k: +sub[3] });
   else if (p) view = partPage(st, p);
+  else if (sub[0] === 'spec' && sub[1] === 'blanc') view = specExamScreen(st);
+  else if (sub[0] === 'spec' && subById(sub[1]) && sub[2] === 'quiz') view = quizPlayer(st, { mode: 'spec', sub: sub[1] });
+  else if (sub[0] === 'spec' && subById(sub[1])) view = specSubPage(st, subById(sub[1]));
+  else if (sub[0] === 'spec') view = specHub(st);
   else if (sub[0] === 'revision') view = quizPlayer(st, { mode: 'review' });
   else if (sub[0] === 'blanc') view = blancScreen(st);
   else if (sub[0] === 'situations' && situationById(sub[1])) view = situationPage(st, situationById(sub[1]));

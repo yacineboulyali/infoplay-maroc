@@ -198,7 +198,7 @@ const examRef = (q) => {
   const n = (w.match(/Q\d+/) || [''])[0];
   return `امتحان الكفاءة المهنية ${y} · الثانوي التأهيلي · ${/^notion de/.test(w) ? `مستوحى من ${n} وعناصر الإجابة الرسمية` : n}`;
 };
-const srcOf = (q, c) => (ownOnly(q) ? examRef(q) : c.src);
+const srcOf = (q, c) => q.src || (ownOnly(q) ? examRef(q) : c.src);
 export const exampleFor = (q) => (ownOnly(q) ? '' : (q.lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[conceptFor(q).id] || '');
 export const exampleOf = (id, lang) => (lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[id] || '';
 
@@ -390,7 +390,7 @@ const today = (d = new Date()) => d.toISOString().slice(0, 10);
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 export function freshState() {
   return { v: 1, xp: 0, lessons: {}, levels: {}, levelSeen: {}, seen: {}, review: [], answered: 0, reviewWins: 0,
-    bestCombo: 0, badges: {}, day: today(), dayXp: 0, streak: 0, lastDay: null, notifs: [], unread: 0, blanc: [], sysNotif: false, position: [], sit: {}, sitDraft: {} };
+    bestCombo: 0, badges: {}, day: today(), dayXp: 0, streak: 0, lastDay: null, notifs: [], unread: 0, blanc: [], sysNotif: false, position: [], sit: {}, sitDraft: {}, spec: {}, specExam: [] };
 }
 
 export function createExamStore(storage, pid = 'invite') {
@@ -546,6 +546,14 @@ export function createExamStore(storage, pid = 'invite') {
     /** Brouillon d'une situation (réponses en cours) : rien n'est perdu si l'on quitte la page. */
     situationDraft(key, draft) { if (draft == null) delete s.sitDraft[key]; else s.sitDraft[key] = draft; save(); },
     getSituationDraft(key) { return s.sitDraft[key] || null; },
+    /** Sous-plateforme « spécification 2026 » : résultat au premier essai de chaque question (1 juste, 0 fausse). */
+    specMark(id, ok) { if (!(id in s.spec)) s.spec[id] = ok ? 1 : 0; else if (ok) s.spec[id] = 1; save(); },
+    /** Examen blanc conforme à la spécification : note /20 et détail par domaine { PSY: [justes, total], … }. */
+    specExamDone(score, byDomain) {
+      s.specExam.unshift({ score, byDomain, at: new Date().toISOString() }); s.specExam = s.specExam.slice(0, 20);
+      gain(Math.round(score * 3)); if (score >= 14) award('blanc70');
+      save();
+    },
     reset() { s = freshState(); save(); },
     // Rappel à l'ouverture : objectif non atteint ou erreurs à revoir.
     greet() {

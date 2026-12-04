@@ -429,3 +429,54 @@ test('situations : note, meilleure note et brouillon enregistrés', () => {
   st.blancDone(4.5, 't1r');
   assert.equal(st.state.blanc[0].kind, 't1r');
 });
+
+// ---------- Sous-plateforme « Spécification 2026 » ----------
+import { SPEC, SPEC_SUBS, SPEC_SIZE, specIndex, specExamSet, specOf, ficheOf, subById } from '../src/examen/spec.js';
+import { SPEC_EXTRA_Q } from '../src/examen/data/spec-2026.js';
+
+test('spécification 2026 : 2 composantes 20/80, 7 domaines, 26 sous-domaines', () => {
+  assert.deepEqual(SPEC.map((c) => c.weight), [20, 80]);
+  assert.deepEqual(SPEC[0].domains.map((d) => d.weight), [40, 40, 20]);
+  assert.deepEqual(SPEC[1].domains.map((d) => d.weight), [25, 25, 25, 25]);
+  assert.equal(SPEC_SUBS.length, 26);
+  assert.deepEqual(SPEC[1].domains.map((d) => d.subs.length), [4, 5, 4, 3]);
+});
+
+test('spécification 2026 : chaque sous-domaine a une fiche et au moins 12 questions', () => {
+  const idx = specIndex();
+  for (const s of SPEC_SUBS) {
+    assert.ok(ficheOf(s.id).length >= 1, 'fiche : ' + s.id);
+    assert.ok(idx[s.id].length >= 12, `${s.id} : ${idx[s.id].length} questions`);
+    assert.ok(idx[s.id].every((q) => q.lang === s.lang), 'langue : ' + s.id);
+  }
+});
+
+test('spécification 2026 : questions rédigées complètes (5 options, feedback, indices, source)', () => {
+  assert.equal(new Set(SPEC_EXTRA_Q.map((q) => q.id)).size, SPEC_EXTRA_Q.length);
+  for (const q of SPEC_EXTRA_Q) {
+    assert.ok(subById(q.spec), q.id);
+    assert.equal(q.options.length, 5, q.id);
+    assert.equal(new Set(q.options).size, 5, q.id);
+    assert.ok(q.answer >= 0 && q.answer < 5, q.id);
+    assert.ok(q.just && q.src && q.coach.h.length >= 2 && q.coach.k, q.id);
+    q.options.forEach((_, i) => { if (i !== q.answer) assert.ok(q.coach.w[i], `${q.id} feedback option ${i}`); });
+    assert.ok(wrongFeedback(q, (q.answer + 1) % 5, 2).reveal, q.id);
+  }
+});
+
+test('spécification 2026 : examen blanc de 70 QCM aux poids officiels, tous les sous-domaines', () => {
+  const set = specExamSet();
+  assert.equal(set.length, SPEC_SIZE);
+  assert.equal(new Set(set.map((q) => q.id)).size, set.length);
+  const dom = {}; set.forEach((q) => { const d = subById(specOf(q)).domain; dom[d] = (dom[d] || 0) + 1; });
+  assert.deepEqual(dom, { PSY: 6, SOC: 5, EVA: 3, AX1: 14, AX2: 14, AX3: 14, AX4: 14 });
+  assert.equal(new Set(set.map(specOf)).size, 26);
+});
+
+test('spécification 2026 : progression par question au premier essai', () => {
+  const st = createExamStore(memory(), 'spec');
+  st.specMark('SPEC-E2-1', false); st.specMark('SPEC-E2-1', true); st.specMark('SPEC-E2-2', true);
+  assert.deepEqual(st.state.spec, { 'SPEC-E2-1': 1, 'SPEC-E2-2': 1 });
+  st.specExamDone(12.5, { PSY: [4, 6] });
+  assert.equal(st.state.specExam[0].score, 12.5);
+});
