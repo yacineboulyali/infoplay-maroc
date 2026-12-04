@@ -15,7 +15,7 @@ export const GROUPS = [
   { id: 'D', title: 'Didactique de l’informatique', sub: 'Planifier, gérer, évaluer, remédier · 80 % de l’épreuve', lang: 'fr', icon: '🎯' },
   { id: 'M', title: 'Programme du tronc commun', sub: 'Les 4 modules : contenus, démarches, erreurs types', lang: 'fr', icon: '💻' },
   { id: 'A', title: 'علوم التربية', sub: 'سبعة محاور مستخرجة من الامتحانات المهنية 2022–2025: النمو، الجماعة، الأخلاقيات، المجالس، الوجدان، التفريق، التقويم', lang: 'ar', icon: '🧠' },
-  { id: 'S', title: 'دراسة وضعيات مهنية', sub: 'الاختبار الثاني · الثانوي التأهيلي · حوليات 2022–2025 مع سنة كل سؤال', lang: 'ar', icon: '🔎' },
+  { id: 'S', title: 'دراسة وضعيات مهنية', sub: 'الاختبار الأول · الثانوي التأهيلي · حوليات 2022–2025 مع سنة كل سؤال', lang: 'ar', icon: '🔎' },
 ];
 
 export const PARTS = [
@@ -136,7 +136,7 @@ export const PARTS = [
   // =====================================================================
   { id: 'A7', group: 'A', lang: 'ar', icon: '📊', color: '#1f2f9b', title: 'تخطيط الدرس والتنشيط والتقويم', short: 'التخطيط والتقويم', weight: '2025 · Q7, Q10, Q19, Q20 · Q54, Q64, Q70',
     lesson: LESSON_A7 },
-  // ===================================================================== S · دراسة وضعيات مهنية (الاختبار الثاني)
+  // ===================================================================== S · دراسة وضعيات مهنية (الاختبار الأول)
   { id: 'S1', group: 'S', lang: 'ar', icon: '🔎', color: '#6d3aa8', title: 'منهجية دراسة وضعية مهنية', short: 'المنهجية', weight: 'شكل الاختبار وقراءة الوضعية',
     lesson: LESSON_S1 },
   { id: 'S2', group: 'S', lang: 'ar', icon: '🗂️', color: '#005ca9', title: 'مشروع المؤسسة المندمج', short: 'مشروع المؤسسة', weight: 'موضوع 2025 · المذكرة 24×014',

@@ -1,11 +1,11 @@
-// Leçons du groupe S : 2e test de l'examen d'aptitude, « دراسة وضعية أو وضعيات مهنية » (commun à toutes les
+// Leçons du groupe S : test 1 de l'examen d'aptitude (note 115x26 de 2026), « دراسة وضعية أو وضعيات مهنية » (commun à toutes les
 // spécialités, ici lu par un professeur d'informatique du secondaire qualifiant). Construites sur les sujets
 // 2022-2025 du qualifiant et leurs éléments de réponse officiels (voir data/annales-situations.js), la loi-cadre
 // 51.17 (art. 2) et la note ministérielle 24×014 du 06/02/2024 sur le projet d'établissement intégré.
 // Chaque carte : texte, schéma (v), repère (fact), mini-défi (check) et « exemple » (ex). Pas d'illustration (img '').
 
 export const LESSON_S1 = [
-  { img: '', t: 'شكل الاختبار الثاني', p: 'منذ 2025: وضعية انطلاق طويلة تليها 60 سؤالا متعدد الاختيارات، كل سؤال بخمسة اختيارات آخرها «جميع الاختيارات المقترحة أعلاه خاطئة». المس كل خانة.',
+  { img: '', t: 'شكل الاختبار الأول', p: 'منذ 2025: وضعية انطلاق طويلة تليها 60 سؤالا متعدد الاختيارات، كل سؤال بخمسة اختيارات آخرها «جميع الاختيارات المقترحة أعلاه خاطئة». المس كل خانة.',
     v: { type: 'grid', items: [['📄', 'وضعية انطلاق', 'نص يحكي اجتماعا أو مشكلا داخل مؤسسة، بفاعلين ومواقف ومرجعيات (2025: مؤسسة الأمل ومشروعها المندمج).'], ['🔢', '60 سؤالا', 'Q1–Q10 بنقطة، Q11–Q30 بـ1.25، Q31–Q60 بـ1.5: الأسئلة الأخيرة أثقل.'], ['❎', 'الاختيار E', '«جميع الاختيارات خاطئة» قد يكون الجواب الصحيح فعلا (مثلا 2025 · Q20 وQ59).'], ['⏱️', '3 ساعات · معامل 1', 'النقطة أقل من 5/20 إقصائية؛ قبل 2025 كانت الأسئلة مفتوحة (2022–2024).']] },
     fact: { t: 'تعليمات 2025: لا تنقيط سالب، وصفر عند عدم الإجابة: أجب عن كل الأسئلة.', src: 'المركز الوطني للامتحانات، موضوع 2025 (الثانوي التأهيلي)' },
     check: { q: 'كم نقطة يمنحها جواب صحيح عن سؤال من Q31 إلى Q60 في موضوع 2025؟', o: ['نقطة واحدة', '1.25 نقطة', '1.5 نقطة'], a: 2, why: 'Q31–Q60: نقطة ونصف لكل جواب صحيح.' },

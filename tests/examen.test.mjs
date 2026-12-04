@@ -367,3 +367,63 @@ test('دراسة وضعيات مهنية : annales 2022-2025 du qualifiant, chac
   // Les parties existantes nourries par les sujets portent la mention dans leur titre.
   for (const id of ['A3', 'A4', 'A6']) assert.ok(PARTS.find((p) => p.id === id).title.endsWith('· وضعيات مهنية'), id);
 });
+
+// ---------- Examen blanc au format officiel 2026 (note 115x26) et situations du test 1 ----------
+import { EXAM_2026, isEliminated, T1_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation } from '../src/examen/engine.js';
+import { SITUATIONS_INFO, situationPoints } from '../src/examen/data/situations-info.js';
+
+test('examen 2026 : deux tests de 3 h, note éliminatoire sous 5/20', () => {
+  assert.equal(EXAM_2026.date, '2026-12-19');
+  assert.deepEqual([EXAM_2026.tests.t1.minutes, EXAM_2026.tests.t2.minutes], [180, 180]);
+  assert.equal(isEliminated(4.75), true);
+  assert.equal(isEliminated(5), false);
+});
+
+test('examen 2026 : test 1 en 60 QCM de situations, barème 1 / 1,25 / 1,5 (80 points)', () => {
+  const set = test1QcmSet();
+  assert.equal(set.length, T1_SIZE);
+  assert.ok(set.every((q) => q.part[0] === 'S' && q.type === 'qcm' && q.options.length === 5));
+  assert.equal(new Set(set.map((q) => q.id)).size, T1_SIZE);
+  assert.equal(set.reduce((t, _, i) => t + t1Weight(i), 0), 80);
+  assert.equal(scoreQcm(set, set.map((q) => q.answer), t1Weight), 20);
+  // Seules les dix premières (1 point) justes : 10/80 → 2,5/20.
+  assert.equal(scoreQcm(set, set.map((q, i) => (i < 10 ? q.answer : -1)), t1Weight), 2.5);
+});
+
+test('examen 2026 : test 2 en 70 QCM, Q1–Q20 sciences de l’éducation puis 50 d’informatique', () => {
+  const set = test2Set();
+  assert.equal(set.length, 70);
+  assert.ok(set.slice(0, 20).every((q) => q.part[0] === 'A'));
+  const n = (g) => set.slice(20).filter((q) => q.part[0] === g).length;
+  assert.deepEqual([n('D'), n('M')], [36, 14]);
+  assert.equal(new Set(set.map((q) => q.id)).size, 70);
+});
+
+test('situations du test 1 : cadre complet, 20 points, grilles cohérentes', () => {
+  assert.ok(SITUATIONS_INFO.length >= 4);
+  for (const s of SITUATIONS_INFO) {
+    assert.deepEqual(s.blocks.map((b) => b.k), ['class', 'equip', 'learners', 'problem'], s.id);
+    assert.equal(situationPoints(s), 20, s.id);
+    assert.ok(s.questions.some((q) => q.type === 'open') && s.questions.some((q) => q.type === 'qcm'), s.id);
+    for (const q of s.questions) {
+      if (q.type === 'qcm') { assert.equal(q.o.length, 5, s.id); assert.ok(q.a >= 0 && q.a < 4 && q.why, s.id); }
+      else { assert.ok(q.model.length >= 2, s.id); assert.ok(Math.abs(q.grid.reduce((t, [, p]) => t + p, 0) - q.pts) < 1e-9, `${s.id} : ${q.q}`); }
+    }
+    const full = s.questions.map((q) => (q.type === 'qcm' ? { choice: q.a } : { checked: q.grid.map((_, k) => k) }));
+    assert.equal(scoreSituation(s, full), 20, s.id);
+    assert.equal(scoreSituation(s, s.questions.map(() => ({}))), 0, s.id);
+  }
+});
+
+test('situations : note, meilleure note et brouillon enregistrés', () => {
+  const mem = new Map(); const ls = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const st = createExamStore(ls, 'sit-test');
+  st.situationDraft('sit-tp', { answers: [{ text: 'brouillon' }] });
+  assert.equal(st.getSituationDraft('sit-tp').answers[0].text, 'brouillon');
+  st.situationDone('sit-tp', 12); st.situationDone('sit-tp', 9);
+  assert.deepEqual([st.state.sit['sit-tp'].score, st.state.sit['sit-tp'].best], [9, 12]);
+  st.situationDraft('sit-tp', null);
+  assert.equal(st.getSituationDraft('sit-tp'), null);
+  st.blancDone(4.5, 't1r');
+  assert.equal(st.state.blanc[0].kind, 't1r');
+});

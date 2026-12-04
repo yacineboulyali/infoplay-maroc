@@ -390,7 +390,7 @@ const today = (d = new Date()) => d.toISOString().slice(0, 10);
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 export function freshState() {
   return { v: 1, xp: 0, lessons: {}, levels: {}, levelSeen: {}, seen: {}, review: [], answered: 0, reviewWins: 0,
-    bestCombo: 0, badges: {}, day: today(), dayXp: 0, streak: 0, lastDay: null, notifs: [], unread: 0, blanc: [], sysNotif: false, position: [] };
+    bestCombo: 0, badges: {}, day: today(), dayXp: 0, streak: 0, lastDay: null, notifs: [], unread: 0, blanc: [], sysNotif: false, position: [], sit: {}, sitDraft: {} };
 }
 
 export function createExamStore(storage, pid = 'invite') {
@@ -530,12 +530,22 @@ export function createExamStore(storage, pid = 'invite') {
       save();
     },
     get lastPosition() { return s.position?.[0] || null; },
-    blancDone(score) {
-      s.blanc.unshift({ score, at: new Date().toISOString() }); s.blanc = s.blanc.slice(0, 10);
+    /** kind : 'express' (20 QCM), 't1q' (test 1, 60 QCM), 't1r' (test 1 rédigé), 't2' (test 2, 70 QCM). */
+    blancDone(score, kind = 'express') {
+      s.blanc.unshift({ score, kind, at: new Date().toISOString() }); s.blanc = s.blanc.slice(0, 20);
       gain(Math.round(score * 3));
       if (score >= 14) award('blanc70');
       save();
     },
+    /** Situation du test 1 terminée (entraînement ou examen blanc) : dernière note et meilleure note. */
+    situationDone(id, score) {
+      const prev = s.sit[id];
+      s.sit[id] = { score, best: Math.max(score, prev?.best ?? 0), at: new Date().toISOString() };
+      save();
+    },
+    /** Brouillon d'une situation (réponses en cours) : rien n'est perdu si l'on quitte la page. */
+    situationDraft(key, draft) { if (draft == null) delete s.sitDraft[key]; else s.sitDraft[key] = draft; save(); },
+    getSituationDraft(key) { return s.sitDraft[key] || null; },
     reset() { s = freshState(); save(); },
     // Rappel à l'ouverture : objectif non atteint ou erreurs à revoir.
     greet() {
@@ -559,6 +569,51 @@ export function blancSet(rng = Math.random) {
   // Format de l'épreuve : QCM à cinq propositions uniquement (pas de vrai/faux ni de phrases à trous).
   const from = (g, n) => shuffle(QUESTIONS.filter((x) => x.part[0] === g && x.type === 'qcm')).slice(0, n);
   return shuffle([...from('D', 12), ...from('M', 4), ...from('A', 4)]);
+}
+
+// ---------- Examen 2026 : format officiel ----------
+// Note ministérielle 115x26 du 27/11/2026 (secondaire qualifiant, accès au 1er grade) : samedi 19 décembre 2026,
+// deux tests écrits de 3 heures, coefficient 1 chacun, notés sur 20 ; toute note inférieure à 5/20 est éliminatoire.
+export const EXAM_2026 = {
+  date: '2026-12-19', label: 'Samedi 19 décembre 2026', eliminatory: 5,
+  source: 'Note ministérielle 115x26 du 27 novembre 2026',
+  tests: {
+    t1: { n: 1, ar: 'دراسة وضعية أو وضعيات مهنية', fr: 'Étude de situation(s) professionnelle(s)', time: '9 h – 12 h', minutes: 180 },
+    t2: { n: 2, ar: 'علوم التربية وديداكتيك مادة التخصص', fr: 'Sciences de l’éducation et didactique de l’informatique', time: '14 h 30 – 17 h 30', minutes: 180 },
+  },
+};
+export const isEliminated = (score) => score < EXAM_2026.eliminatory;
+const shuffleWith = (a, rng) => shuffleArr(a, rng);
+const qcmOf = (pred) => QUESTIONS.filter((x) => x.type === 'qcm' && x.options.length === 5 && pred(x));
+
+// Test 1, format 2025 : 60 QCM sur des situations professionnelles, barème croissant comme le sujet de 2025
+// (Q1–Q10 : 1 point, Q11–Q30 : 1,25, Q31–Q60 : 1,5 ; total 80 ramené sur 20).
+export const T1_SIZE = 60;
+export const t1Weight = (i) => (i < 10 ? 1 : i < 30 ? 1.25 : 1.5);
+export function test1QcmSet(rng = Math.random) {
+  return shuffleWith(qcmOf((x) => x.part[0] === 'S'), rng).slice(0, T1_SIZE);
+}
+// Test 2, format 2025 : 70 QCM, Q1–Q20 de sciences de l'éducation puis Q21–Q70 d'informatique
+// (didactique et programme du tronc commun dans la proportion des sujets 2025 : 36 et 14).
+export const T2_PLAN = { A: 20, D: 36, M: 14 };
+export function test2Set(rng = Math.random) {
+  const from = (g, n) => shuffleWith(qcmOf((x) => x.part[0] === g), rng).slice(0, n);
+  return [...from('A', T2_PLAN.A), ...shuffleWith([...from('D', T2_PLAN.D), ...from('M', T2_PLAN.M)], rng)];
+}
+const round = (x, step) => Math.round(x / step) * step;
+/** Note sur 20 d'un test de QCM : `weight(i)` donne le barème de la question i (1 par défaut). */
+export function scoreQcm(set, answers, weight = () => 1) {
+  let got = 0; let max = 0;
+  set.forEach((q, i) => { const w = weight(i); max += w; if (answers[i] === q.answer) got += w; });
+  return max ? round((got / max) * 20, 0.25) : 0;
+}
+/** Note d'une situation rédigée : QCM corrigés automatiquement, questions ouvertes notées par la grille cochée. */
+export function scoreSituation(sit, answers) {
+  return round(sit.questions.reduce((t, q, i) => {
+    const a = answers[i] || {};
+    if (q.type === 'qcm') return t + (a.choice === q.a ? q.pts : 0);
+    return t + q.grid.reduce((s, [, p], k) => s + (a.checked?.includes(k) ? p : 0), 0);
+  }, 0), 0.25);
 }
 
 // ---------- Évaluation diagnostique des compétences (test de positionnement) ----------

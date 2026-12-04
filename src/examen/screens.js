@@ -26,7 +26,9 @@ import {
   QUESTIONS, levelsOf, annalesStart, levelYear, isYearStart, levelName, letters, hintFor, correctFeedback, wrongFeedback, createExamStore,
   blancSet, byId, conceptFor, predStart, isPredLevel, PRED_YEAR,
   positionSet, analyzePosition, shuffleArr, shuffled, bandOf, levelOfScore, MASTERY_BANDS, POSITION_PLAN, exampleFor,
+  EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
+import { SITUATIONS_INFO, situationById } from './data/situations-info.js';
 import { conceptTitle } from './data/concept-titles.js';
 import { LESSON_EXAMPLES } from './data/lesson-examples.js';
 import { trBtn, trLine, trBlock, trOpt } from './tr-ui.js';
@@ -102,6 +104,7 @@ function activeTab() {
   const hs = location.hash;
   if (hs.includes('/revision')) return 'rev';
   if (hs.includes('/blanc')) return 'blanc';
+  if (hs.includes('/situations')) return 'sit';
   if (hs.includes('/profil')) return 'profil';
   if (hs.includes('/diagnostic') || hs.includes('/positionnement')) return 'diag';
   return 'hub';
@@ -112,6 +115,7 @@ function topMenu() {
   const it = (id, icon, label, href) => h('a', { class: 'ex-tnav-i' + (on === id ? ' on' : ''), href, title: label, 'aria-current': on === id ? 'page' : null }, navIcon(icon), h('span', null, label));
   return h('nav', { class: 'ex-tnav', 'aria-label': 'Menu du module' },
     it('hub', 'hub', 'Parcours', BASE), it('diag', 'diag', 'Diagnostic', BASE + '/diagnostic'),
+    it('sit', 'sit', 'Test 1 · Situations', BASE + '/situations'),
     it('rev', 'rev', 'Révision', BASE + '/revision'), it('blanc', 'blanc', 'Examen blanc', BASE + '/blanc'));
 }
 // Icônes plates monochromes (trait = couleur du texte), dessinées dans le code.
@@ -120,6 +124,7 @@ const NAV_ICONS = {
   rev: '<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5"/><path d="M20 3.5v5h-5"/>',
   blanc: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h4.5"/>',
   diag: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  sit: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4M7 8.5h6M7 12h10"/>',
   profil: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
 };
 function navIcon(id) {
@@ -168,6 +173,7 @@ function hub(st) {
   const groups = GROUPS.map((g) => h('section', { class: 'ex-group', ...langAttrs(g.lang) },
     h('header', null, h('span', { class: 'ex-gico', 'aria-hidden': 'true' }, examIcon(`group-${g.id}`, g.icon, { size: 40 })), h('div', null, h('h2', null, g.title), h('p', null, g.sub, trLine(g.sub, g.lang))), trBtn(g.lang)),
     // Grille de grandes cartes : l'illustration domine, puis le nom, l'avancement et le statut du diagnostic.
+    g.id === 'S' ? situationsTile(st) : null,
     h('ol', { class: 'ex-pgrid' }, PARTS.filter((p) => p.group === g.id).map((p, i) => {
       const pr = st.partProgress(p.id); const ar = p.lang === 'ar';
       const src = PART_LARGE[`part-${p.id}`];
@@ -190,6 +196,15 @@ function hub(st) {
         hero, h('div', { class: 'ex-cand-row' }, cta, quick)),
       h('section', { class: 'ex-diag', 'aria-label': 'Diagnostic' }, positionCard(st))),
     h('div', { class: 'ex-lessons' }, notesHub(), ...groups)), bottomNav('hub')];
+}
+// Accès aux situations longues du test 1 (rédaction + auto-évaluation), en tête du groupe S.
+function situationsTile(st) {
+  const done = SITUATIONS_INFO.filter((x) => st.state.sit[x.id]).length;
+  return h('a', { class: 'ex-sit-tile', href: BASE + '/situations', ...langAttrs('ar') },
+    h('span', { class: 'ex-sit-tile-i', 'aria-hidden': 'true' }, '📝'),
+    h('span', null, h('b', null, 'وضعيات مهنية طويلة في المعلوميات · تحرير وتقويم ذاتي'),
+      h('small', null, `القسم، العتاد، المتعلمون، المشكل · أسئلة متدرجة مع عناصر الإجابة وشبكة التصحيح · ${done}/${SITUATIONS_INFO.length} منجزة`)),
+    h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '‹'));
 }
 // Fiches transversales : références de la réforme et analyse du concours 2026 (couleur ambre des annales probables).
 function notesHub() {
@@ -600,52 +615,109 @@ function quizPlayer(st, { mode, part, k }) {
   return root;
 }
 
-// ---------- Examen blanc ----------
+// ---------- Examen blanc : format officiel 2026 (note 115x26) ----------
+// Deux tests de 3 h notés sur 20, note éliminatoire < 5 : test 1 (situations professionnelles) en QCM au format
+// 2025 ou rédigé avec auto-évaluation, test 2 (sciences de l'éducation + didactique) en 70 QCM. L'entraînement
+// rapide de 20 QCM reste proposé.
+const BLANC_KIND = { express: 'Entraînement rapide', t1q: 'Test 1 · QCM', t1r: 'Test 1 · rédaction', t2: 'Test 2 · QCM' };
+const fmtClock = (sec) => {
+  const h0 = Math.floor(sec / 3600); const m = Math.floor((sec % 3600) / 60); const s0 = sec % 60;
+  const mm = String(m).padStart(2, '0'); const ss = String(s0).padStart(2, '0');
+  return h0 ? `${h0}:${mm}:${ss}` : `${mm}:${ss}`;
+};
+const fmtPts = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+/** Compte à rebours ; appelle onEnd à zéro. Arrêté dès que l'horloge quitte la page. */
+function countdown(seconds, onEnd) {
+  let left = Math.max(0, Math.round(seconds));
+  const clock = h('span', { class: 'ex-clock', role: 'timer', 'aria-label': 'Temps restant' }, fmtClock(left));
+  const tick = setInterval(() => {
+    if (!clock.isConnected) { clearInterval(tick); return; }
+    left--; clock.textContent = fmtClock(Math.max(0, left));
+    clock.classList.toggle('warn', left <= 600);
+    if (left <= 0) { clearInterval(tick); onEnd(); }
+  }, 1000);
+  return { clock, stop: () => clearInterval(tick) };
+}
+function eliminatedNote(score) {
+  return isEliminated(score) ? h('p', { class: 'ex-elim', role: 'alert' }, `⚠️ Note éliminatoire : toute note inférieure à ${EXAM_2026.eliminatory}/20 à l’un des deux tests élimine le candidat.`) : null;
+}
+function testHead(t) {
+  return h('header', { class: 'ex-test-h' }, h('span', { class: 'ex-test-n' }, `Test ${t.n}`),
+    h('div', null, h('b', { lang: 'ar', dir: 'rtl' }, t.ar), h('small', null, `${t.fr} · ${t.time} · 3 h · coefficient 1`)));
+}
+
 function blancScreen(st) {
-  const s = st.state;
+  const s = st.state; const T = EXAM_2026.tests;
   const root = h('div', { class: 'ex-body' });
-  const intro = () => root.replaceChildren(
-    h('section', { class: 'ex-card ex-blanc-intro' },
-      h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-blanc', '📜', { size: 72 })),
-      h('h2', { tabindex: '-1' }, 'Examen blanc'),
-      h('ul', { class: 'ex-rules' },
-        h('li', null, '20 questions tirées au hasard : 12 de didactique, 4 du programme du TC, 4 de sciences de l’éducation.'),
-        h('li', null, '25 minutes. Pas d’indice, pas de correction avant la fin, comme le jour J.'),
-        h('li', null, 'À la fin : ta note sur 20 et la correction expliquée de chaque question.')),
-      h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: run }, 'Lancer l’examen'),
-      s.blanc.length ? h('div', { class: 'ex-history' }, h('h3', null, 'Tes derniers résultats'), h('ol', null, s.blanc.map((b) => h('li', null, h('b', null, `${b.score}/20`), ' · ', new Date(b.at).toLocaleDateString('fr-FR'))))) : null));
-  function run() {
-    const set = blancSet().map((q) => shuffled(q)); const ans = new Array(set.length).fill(null); let i = 0; let left = 25 * 60;
-    const clock = h('span', { class: 'ex-clock', role: 'timer' }, '25:00');
-    const tick = setInterval(() => {
-      if (!clock.isConnected) { clearInterval(tick); return; }
-      left--; clock.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
-      clock.classList.toggle('warn', left <= 120);
-      if (left <= 0) { clearInterval(tick); finish(); }
-    }, 1000);
+  const last = (kind) => s.blanc.find((b) => (b.kind || 'express') === kind);
+  const opt = (kind, title, desc, onclick) => h('button', { type: 'button', class: 'ex-test-opt', onclick },
+    h('span', null, h('b', null, title), h('small', null, desc)),
+    h('span', { class: 'ex-test-last' + (last(kind) && isEliminated(last(kind).score) ? ' ko' : '') }, last(kind) ? `${fmtPts(last(kind).score)}/20` : '—'));
+  const intro = () => {
+    root.replaceChildren(
+      h('section', { class: 'ex-card ex-blanc-intro' },
+        h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-blanc', '📜', { size: 72 })),
+        h('h2', { tabindex: '-1' }, 'Examen blanc · format officiel 2026'),
+        h('p', { class: 'ex-muted' }, `${EXAM_2026.label} · ${EXAM_2026.source}.`),
+        h('ul', { class: 'ex-rules' },
+          h('li', null, 'Deux tests écrits de 3 heures, coefficient 1 chacun, notés sur 20.'),
+          h('li', null, `Toute note inférieure à ${EXAM_2026.eliminatory}/20 est éliminatoire.`),
+          h('li', null, 'Pas d’indice, pas de correction avant la fin, comme le jour J. Tu peux revenir aux questions précédentes.'))),
+      h('section', { class: 'ex-card ex-test' }, testHead(T.t1),
+        opt('t1q', 'Format QCM (sujet 2025)', `${T1_SIZE} QCM sur des situations professionnelles · barème 1 / 1,25 / 1,5 point · 3 h`, () => runQcm('t1q')),
+        opt('t1r', 'Format rédaction (sujets 2022-2024)', 'Une situation longue en informatique · réponses rédigées · corrigé et grille d’auto-évaluation · 3 h', runRedaction)),
+      h('section', { class: 'ex-card ex-test' }, testHead(T.t2),
+        opt('t2', 'Format QCM (sujet 2025)', `${T2_PLAN.A + T2_PLAN.D + T2_PLAN.M} QCM : Q1–Q${T2_PLAN.A} sciences de l’éducation, puis ${T2_PLAN.D + T2_PLAN.M} questions d’informatique (didactique et programme du TC) · 3 h`, () => runQcm('t2'))),
+      h('section', { class: 'ex-card ex-test ex-test-mini' },
+        opt('express', 'Entraînement rapide', '20 QCM mélangés (12 didactique, 4 TC, 4 sciences de l’éducation) · 25 minutes', () => runQcm('express'))),
+      ...(s.blanc.length ? [h('div', { class: 'ex-history' }, h('h3', null, 'Tes derniers résultats'), h('ol', null, s.blanc.map((b) => h('li', { class: isEliminated(b.score) ? 'ko' : null },
+        h('b', null, `${fmtPts(b.score)}/20`), ` · ${BLANC_KIND[b.kind || 'express']} · `, new Date(b.at).toLocaleDateString('fr-FR'), isEliminated(b.score) ? ' · éliminatoire' : ''))))] : []));
+    root.querySelector('h2')?.focus();
+  };
+
+  // ----- Tests en QCM -----
+  function runQcm(kind) {
+    const cfg = {
+      express: { set: blancSet(), minutes: 25, weight: () => 1 },
+      t1q: { set: test1QcmSet(), minutes: T.t1.minutes, weight: t1Weight },
+      t2: { set: test2Set(), minutes: T.t2.minutes, weight: () => 1 },
+    }[kind];
+    const set = cfg.set.map((q) => shuffled(q)); const ans = new Array(set.length).fill(null); let i = 0;
+    const timer = countdown(cfg.minutes * 60, () => finish());
+    window.scrollTo(0, 0);
     const show = () => {
-      const q = set[i]; const p = partById(q.part);
-      const nextBtn = h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: ans[i] == null, onclick: () => { if (i < set.length - 1) { i++; show(); window.scrollTo(0, 0); } else { clearInterval(tick); finish(); } } }, i < set.length - 1 ? 'Question suivante' : 'Rendre ma copie');
-      const opts = h('div', { class: 'ex-opts' }, q.options.map((o, k) => h('button', { type: 'button', class: 'ex-opt' + (ans[i] === k ? ' sel' : ''), onclick: (e) => {
+      const q = set[i]; const p = partById(q.part); const lastQ = i === set.length - 1;
+      const nextBtn = h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: ans[i] == null, onclick: () => {
+        if (!lastQ) { i++; show(); window.scrollTo(0, 0); return; }
+        const blank = ans.filter((a) => a == null).length;
+        if (blank && !confirm(`${blank} question(s) sans réponse. Rendre la copie quand même ?`)) return;
+        finish();
+      } }, lastQ ? 'Rendre ma copie' : 'Question suivante');
+      const prevBtn = i > 0 ? h('button', { type: 'button', class: 'ex-btn', onclick: () => { i--; show(); window.scrollTo(0, 0); } }, 'Précédente') : null;
+      const opts = h('div', { class: 'ex-opts' }, q.options.map((o, k) => h('button', { type: 'button', class: 'ex-opt' + (ans[i] === k ? ' sel' : ''), onclick: () => {
         ans[i] = k; [...opts.children].forEach((c, j) => c.classList.toggle('sel', j === k)); nextBtn.disabled = false;
       } }, h('span', { class: 'ex-letter' }, letters(q.lang)[k]), h('span', null, o, trOpt(o, q.lang)))));
+      const pts = kind === 't1q' ? ` · ${fmtPts(cfg.weight(i))} pt` : '';
       root.replaceChildren(h('div', { class: 'ex-player', style: `--c:${p.color}` },
-        h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: BASE, 'aria-label': 'Abandonner' }, '✕'),
-          h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), clock),
+        h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: BASE + '/blanc', 'aria-label': 'Abandonner', onclick: () => timer.stop() }, '✕'),
+          h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), timer.clock),
         h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
-          h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${i + 1}/${set.length}`), trBtn(q.lang)),
+          h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${i + 1}/${set.length}${pts}`), trBtn(q.lang)),
           h('h2', { class: qClass(q), tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
-        h('footer', { class: 'ex-foot' }, nextBtn)));
+        h('footer', { class: 'ex-foot ex-foot-2' }, prevBtn, nextBtn)));
     };
     const finish = () => {
+      timer.stop();
       const good = set.filter((q, k) => ans[k] === q.answer).length;
-      const score = Math.round((good / set.length) * 20 * 2) / 2;
-      st.blancDone(score);
+      const score = scoreQcm(set, ans, cfg.weight);
+      st.blancDone(score, kind);
       audio.play(score >= 14 ? 'complete' : score >= 10 ? 'success' : 'error');
       root.replaceChildren(
         h('section', { class: 'ex-end' },
           h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, score >= 14 ? examIcon('screen-blanc-high', '🏆', { size: 72 }) : score >= 10 ? examIcon('screen-blanc-mid', '👍', { size: 72 }) : examIcon('screen-blanc-low', '📚', { size: 72 })),
-          h('h2', { tabindex: '-1' }, `${score}/20`),
+          h('small', null, BLANC_KIND[kind]),
+          h('h2', { tabindex: '-1' }, `${fmtPts(score)}/20`),
+          eliminatedNote(score),
           h('p', null, score >= 14 ? 'Excellent niveau : tu es prêt pour le jour J.' : score >= 10 ? 'La moyenne est là. Revois les questions ratées ci-dessous.' : 'Continue l’entraînement : les questions ratées sont ajoutées à ta révision.'),
           h('div', { class: 'ex-end-stats' }, h('span', null, h('b', null, `${good}/${set.length}`), h('small', null, 'bonnes réponses')))),
         h('div', { class: 'ex-tr-row' }, trBtn('fr')),
@@ -656,7 +728,6 @@ function blancScreen(st) {
             h('details', null, h('summary', null, h('span', { 'aria-hidden': 'true' }, ok ? '✓ ' : '✗ '), q.q, trLine(q.q, q.lang)),
               ans[k] != null && !ok ? h('p', { class: 'ex-yours' }, `${q.lang === 'ar' ? 'جوابك' : 'Ta réponse'} : ${letters(q.lang)[ans[k]]}. ${q.options[ans[k]]}`, trOpt(q.options[ans[k]], q.lang)) : null,
               h('p', { class: 'ex-reveal' }, `${q.lang === 'ar' ? 'الجواب الصحيح' : 'Bonne réponse'} : ${letters(q.lang)[q.answer]}. ${q.options[q.answer]}`, trOpt(q.options[q.answer], q.lang)),
-              // Explications de la correction : feedback, sans traduction.
               h('div', { class: 'ex-fbx' },
                 q.just ? h('p', null, q.just) : null,
                 h('p', null, conceptFor(q).why),
@@ -664,13 +735,173 @@ function blancScreen(st) {
               examNote(q),
               h('p', { class: 'ex-src' }, '📚 ', conceptFor(q).src)));
         })),
-        h('div', { class: 'ex-actions col' }, h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: run }, 'Nouvel examen blanc'), h('a', { class: 'ex-btn', href: BASE }, 'Retour au parcours')));
+        h('div', { class: 'ex-actions col' }, h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => runQcm(kind) }, 'Recommencer ce test'), h('button', { type: 'button', class: 'ex-btn', onclick: intro }, 'Autre test'), h('a', { class: 'ex-btn ex-ghost', href: BASE }, 'Retour au parcours')));
       st.save();
+      window.scrollTo(0, 0);
     };
     show();
   }
+
+  // ----- Test 1 rédigé : une situation longue, la moins récemment travaillée -----
+  function runRedaction() {
+    const pending = SITUATIONS_INFO.find((x) => st.getSituationDraft(x.id + ':exam'));
+    const sit = pending || [...SITUATIONS_INFO].sort((a, b) => (s.sit[a.id]?.at || '').localeCompare(s.sit[b.id]?.at || ''))[0];
+    root.replaceChildren(situationPlayer(st, sit, { exam: true, onDone: (score) => st.blancDone(score, 't1r'), onBack: intro }));
+    window.scrollTo(0, 0);
+  }
   intro();
   return [topbar(st, { title: 'Examen blanc', back: BASE }), root, bottomNav('blanc')];
+}
+
+// ---------- Test 1 : situations professionnelles longues en informatique ----------
+const SIT_ICON = { class: '🏫', equip: '🖥️', learners: '👥', problem: '⚠️' };
+const AR_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ'];
+function situationContext(sit) {
+  return h('section', { class: 'ex-card ex-sit-ctx', ...langAttrs('ar') },
+    h('div', { class: 'ex-sit-blocks' }, sit.blocks.map((b) => h('div', { class: 'ex-sit-block ex-sit-' + b.k },
+      h('h3', null, h('span', { 'aria-hidden': 'true' }, SIT_ICON[b.k] || '•'), ' ', b.t), h('p', null, b.p)))),
+    sit.doc ? h('figure', { class: 'ex-sit-doc' }, h('figcaption', null, '📄 ', sit.doc.t),
+      h('div', { class: 'ex-sit-tablewrap' }, h('table', null,
+        h('thead', null, h('tr', null, sit.doc.head.map((x) => h('th', { scope: 'col' }, x)))),
+        h('tbody', null, sit.doc.rows.map((r) => h('tr', null, r.map((c) => h('td', null, c)))))))) : null);
+}
+
+/**
+ * Joueur d'une situation. Entraînement : questions révélées une à une, correction après chaque question.
+ * Examen (exam: true) : 3 h, toutes les questions visibles, correction et auto-évaluation après la remise.
+ * Les réponses sont gardées en brouillon : quitter la page ne fait rien perdre.
+ */
+function situationPlayer(st, sit, { exam = false, onDone = null, onBack = null } = {}) {
+  const key = sit.id + (exam ? ':exam' : '');
+  const draft = st.getSituationDraft(key) || { t0: Date.now(), answers: sit.questions.map(() => ({})), upTo: 0, handed: false };
+  const A = draft.answers;
+  let over = false; // situation terminée : plus aucun brouillon ne doit être réécrit
+  const save = () => { if (!over) st.situationDraft(key, draft); };
+  let saveT = 0; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
+  save();
+  const root = h('div', { class: 'ex-sit', ...langAttrs('ar') });
+  const qWrap = h('ol', { class: 'ex-sit-qs' });
+  const blocks = [];
+  const qPts = (q, a) => (q.type === 'qcm' ? (a.choice === q.a ? q.pts : 0) : q.grid.reduce((t, [, p], k) => t + (a.checked?.includes(k) ? p : 0), 0));
+  const revealed = (i) => (exam ? draft.handed : !!A[i].done || !!A[i].shown);
+  const totalEl = h('b', null, '');
+  const updateTotal = () => { totalEl.textContent = `${fmtPts(scoreSituation(sit, A))}/20`; };
+  const timer = exam && !draft.handed ? countdown(EXAM_2026.tests.t1.minutes * 60 - (Date.now() - draft.t0) / 1000, () => handIn()) : null;
+
+  function qBlock(i) {
+    const q = sit.questions[i]; const a = A[i]; const show = revealed(i);
+    const head = h('header', { class: 'ex-sit-qh' }, h('span', { class: 'ex-sit-qn' }, `السؤال ${i + 1}`), h('span', { class: 'ex-sit-pts' }, show ? `${fmtPts(qPts(q, a))} / ${fmtPts(q.pts)} ن` : `${fmtPts(q.pts)} ن`));
+    const body = [h('p', { class: 'ex-sit-q' }, q.q)];
+    const actions = [];
+    if (q.type === 'qcm') {
+      const opts = h('div', { class: 'ex-opts ex-sit-opts' }, q.o.map((o, k) => {
+        const cls = 'ex-opt' + (a.choice === k ? ' sel' : '') + (show && k === q.a ? ' ok' : '') + (show && a.choice === k && k !== q.a ? ' ko' : '');
+        return h('button', { type: 'button', class: cls, disabled: show, onclick: () => { a.choice = k; saveSoon(); rerender(i); } }, h('span', { class: 'ex-letter' }, AR_LETTERS[k]), h('span', null, o));
+      }));
+      body.push(opts);
+      if (show) body.push(h('div', { class: 'ex-sit-fb ' + (a.choice === q.a ? 'ok' : 'ko') }, h('b', null, a.choice === q.a ? '✓ جواب صحيح' : a.choice == null ? '— لم تُجب' : `✗ الجواب الصحيح: ${AR_LETTERS[q.a]}`), h('p', null, q.why)));
+      if (!exam && !show) actions.push(h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: a.choice == null, onclick: () => { a.done = true; save(); rerender(i); nextQ(i); } }, 'تحقق'));
+    } else {
+      const ta = h('textarea', { class: 'ex-sit-ta', rows: '6', dir: 'rtl', lang: 'ar', placeholder: 'حرّر جوابك هنا…', 'aria-label': `جواب السؤال ${i + 1}`, readonly: exam && show ? true : null, oninput: (e) => { a.text = e.target.value; saveSoon(); } });
+      ta.value = a.text || '';
+      body.push(ta);
+      if (show) {
+        body.push(h('div', { class: 'ex-sit-model' }, h('h4', null, '📘 عناصر الإجابة النموذجية'), h('ul', null, q.model.map((m) => h('li', null, m)))));
+        const sub = h('b', null, `${fmtPts(qPts(q, a))} / ${fmtPts(q.pts)}`);
+        body.push(h('fieldset', { class: 'ex-sit-grid' }, h('legend', null, '✅ شبكة التقويم الذاتي: ضع علامة على ما تضمّنه جوابك فعلا'),
+          q.grid.map(([c, p], k) => h('label', { class: 'ex-sit-crit' },
+            h('input', { type: 'checkbox', checked: a.checked?.includes(k) || null, onchange: (e) => {
+              a.checked = (a.checked || []).filter((x) => x !== k); if (e.target.checked) a.checked.push(k);
+              saveSoon(); sub.textContent = `${fmtPts(qPts(q, a))} / ${fmtPts(q.pts)}`; head.lastChild.textContent = `${fmtPts(qPts(q, a))} / ${fmtPts(q.pts)} ن`; updateTotal();
+            } }), h('span', null, c), h('small', null, `${fmtPts(p)} ن`))),
+          h('p', { class: 'ex-sit-sub' }, 'نقطتك في هذا السؤال: ', sub)));
+      }
+      if (!exam && !show) actions.push(h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => {
+        if (!(a.text || '').trim() && !confirm('لم تحرر جوابا بعد. عرض عناصر الإجابة رغم ذلك؟')) return;
+        a.shown = true; save(); rerender(i);
+      } }, 'عرض عناصر الإجابة وشبكة التقويم'));
+      if (!exam && show && !a.done) actions.push(h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { a.done = true; save(); rerender(i); nextQ(i); } }, i < sit.questions.length - 1 ? 'تأكيد نقطتي والانتقال إلى السؤال الموالي' : 'تأكيد نقطتي'));
+    }
+    return h('li', { class: 'ex-card ex-sit-qcard' + (show ? ' shown' : ''), id: `${sit.id}-q${i}` }, head, ...body, actions.length ? h('div', { class: 'ex-actions' }, ...actions) : null);
+  }
+  function rerender(i) { const nb = qBlock(i); blocks[i].replaceWith(nb); blocks[i] = nb; updateTotal(); }
+  function nextQ(i) {
+    if (i < sit.questions.length - 1) {
+      if (draft.upTo <= i) { draft.upTo = i + 1; save(); const nb = qBlock(i + 1); blocks.push(nb); qWrap.append(nb); setTimeout(() => nb.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+    } else finishBar();
+  }
+  function handIn() {
+    timer?.stop(); draft.handed = true; save(); showScore();
+    sit.questions.forEach((_, i) => rerender(i));
+    foot.replaceChildren(h('p', { class: 'ex-muted' }, 'قارن كل جواب بعناصر الإجابة، ثم ضع العلامات في شبكة التقويم الذاتي. النقطة تتحدث تلقائيا.'),
+      h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: finish }, 'تسجيل نقطتي النهائية'));
+    blocks[0]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function finishBar() {
+    foot.replaceChildren(h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: finish }, 'عرض النتيجة النهائية'));
+  }
+  function finish() {
+    const score = scoreSituation(sit, A);
+    over = true; clearTimeout(saveT); timer?.stop();
+    st.situationDone(sit.id, score); onDone?.(score); st.situationDraft(key, null);
+    audio.play(score >= 14 ? 'complete' : score >= 10 ? 'success' : 'error');
+    root.replaceChildren(
+      h('section', { class: 'ex-end' },
+        h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, score >= 14 ? '🏆' : score >= 10 ? '👍' : '📚'),
+        h('small', null, exam ? 'الاختبار الأول · تحرير' : 'تدريب على وضعية'),
+        h('h2', { tabindex: '-1' }, `${fmtPts(score)}/20`),
+        eliminatedNote(score),
+        h('p', null, sit.title)),
+      h('ol', { class: 'ex-sit-recap' }, sit.questions.map((q, i) => h('li', null, h('span', null, `السؤال ${i + 1}`), h('b', null, `${fmtPts(qPts(q, A[i]))} / ${fmtPts(q.pts)}`)))),
+      h('div', { class: 'ex-actions col' },
+        h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => root.replaceWith(situationPlayer(st, sit, { exam, onDone, onBack })) }, 'إعادة هذه الوضعية'),
+        h('a', { class: 'ex-btn', href: BASE + '/situations' }, 'وضعيات أخرى'),
+        onBack ? h('button', { type: 'button', class: 'ex-btn ex-ghost', onclick: onBack }, 'Examen blanc') : h('a', { class: 'ex-btn ex-ghost', href: BASE }, 'Retour au parcours')));
+    root.querySelector('h2')?.focus();
+    window.scrollTo(0, 0);
+  }
+
+  const scoreBox = h('div', { class: 'ex-sit-score' });
+  const showScore = () => scoreBox.replaceChildren(h('span', null, h('small', null, 'نقطتك'), totalEl));
+  if (timer) scoreBox.append(timer.clock, h('span', null, h('small', null, 'مجموع النقط'), h('b', null, '20'))); else showScore();
+  const shownCount = exam ? sit.questions.length : Math.min(draft.upTo + 1, sit.questions.length);
+  for (let i = 0; i < shownCount; i++) { const b = qBlock(i); blocks.push(b); qWrap.append(b); }
+  const foot = h('footer', { class: 'ex-sit-foot' });
+  if (exam && !draft.handed) foot.append(h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { if (confirm('تسليم الورقة؟ لن تستطيع تعديل أجوبتك بعد ذلك.')) handIn(); } }, 'سلّم ورقتك'));
+  else if (exam && draft.handed) handInBar();
+  else if (A.every((a) => a.done)) finishBar();
+  function handInBar() { foot.append(h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: finish }, 'تسجيل نقطتي النهائية')); }
+  updateTotal();
+  root.append(
+    h('header', { class: 'ex-sit-top', style: `--c:${sit.color}` },
+      h('div', null, h('small', null, exam ? 'الاختبار الأول · دراسة وضعية مهنية · 3 ساعات' : `${sit.theme} · ${sit.level}`), h('h2', { tabindex: '-1' }, sit.title)),
+      scoreBox),
+    situationContext(sit),
+    exam ? h('p', { class: 'ex-muted ex-sit-tip' }, 'اقرأ الوضعية كاملة، وحدد السياق والفاعلين والمشكل قبل الأسئلة. أجب عن كل الأسئلة: التصحيح بعد التسليم.') : h('p', { class: 'ex-muted ex-sit-tip' }, 'أسئلة متدرجة: حرر جوابك، ثم قارنه بعناصر الإجابة وقوّمه بالشبكة قبل الانتقال إلى السؤال الموالي.'),
+    qWrap, foot);
+  return root;
+}
+
+function situationsScreen(st) {
+  const s = st.state; const T = EXAM_2026.tests.t1;
+  const cards = SITUATIONS_INFO.map((x) => {
+    const r = s.sit[x.id]; const inProgress = !!st.getSituationDraft(x.id);
+    return h('li', null, h('a', { class: 'ex-sit-card', href: `${BASE}/situations/${x.id}`, style: `--c:${x.color}`, ...langAttrs('ar') },
+      h('span', { class: 'ex-sit-card-theme' }, x.theme),
+      h('b', null, x.title),
+      h('small', null, `${x.level} · ${x.questions.length} أسئلة · 20 نقطة`),
+      h('span', { class: 'ex-sit-card-st' + (r && isEliminated(r.score) ? ' ko' : '') }, r ? `آخر نقطة ${fmtPts(r.score)}/20 · أحسن نقطة ${fmtPts(r.best)}/20` : inProgress ? 'قيد الإنجاز' : 'لم تُنجز بعد')));
+  });
+  return [topbar(st, { title: 'Test 1 · Situations', back: BASE }), h('div', { class: 'ex-body' },
+    h('section', { class: 'ex-card ex-test' }, testHead(T),
+      h('p', { class: 'ex-muted', ...langAttrs('ar') }, 'وضعيات مهنية طويلة يعيشها أستاذ المعلوميات في الثانوي التأهيلي: القسم، العتاد، المتعلمون، والمشكل، ثم أسئلة متدرجة (السياق والإشكال، التحليل، مناقشة رأي، اقتراحات عملية، الانفتاح على المؤسسة) مع عناصر الإجابة النموذجية وشبكة للتقويم الذاتي.'),
+      h('div', { class: 'ex-actions' },
+        h('a', { class: 'ex-btn ex-primary', href: BASE + '/blanc' }, 'Passer le test 1 en conditions réelles (3 h)'),
+        h('a', { class: 'ex-btn', href: BASE + '/p/S1' }, 'QCM de situations (annales 2022-2025)'))),
+    h('ol', { class: 'ex-sit-list' }, cards)), bottomNav('blanc')];
+}
+function situationPage(st, sit) {
+  return [topbar(st, { title: 'Test 1 · Situation', back: BASE + '/situations' }), h('div', { class: 'ex-body' }, situationPlayer(st, sit)), bottomNav('blanc')];
 }
 
 // ---------- Profil ----------
@@ -904,6 +1135,8 @@ export function examenScreen(q, pid) {
   else if (p) view = partPage(st, p);
   else if (sub[0] === 'revision') view = quizPlayer(st, { mode: 'review' });
   else if (sub[0] === 'blanc') view = blancScreen(st);
+  else if (sub[0] === 'situations' && situationById(sub[1])) view = situationPage(st, situationById(sub[1]));
+  else if (sub[0] === 'situations') view = situationsScreen(st);
   else if (sub[0] === 'diagnostic' || sub[0] === 'positionnement') view = positionScreen(st, sub[1] === 'bilan');
   else if (sub[0] === 'profil') view = profileScreen(st);
   else view = hub(st);
