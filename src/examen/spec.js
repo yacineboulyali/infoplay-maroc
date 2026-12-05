@@ -4,6 +4,7 @@
 // complétés par des questions et des fiches rédigées pour eux (data/spec-2026.js).
 import { QUESTIONS, conceptFor, normFr, normAr } from './engine.js';
 import { SPEC_EXTRA_Q, SPEC_FICHES } from './data/spec-2026.js';
+import { SPEC_CONCEPTS } from './data/spec-concepts.js';
 
 export const SPEC_SOURCE = 'CNEE · توصيفات الاختبارات الكتابية لامتحانات الكفاءة المهنية, دورة دجنبر 2026 · المعلوميات';
 
@@ -129,6 +130,9 @@ export function specIndex() {
 export const specQuestions = (subId) => specIndex()[subId] || [];
 export const specByQid = (id) => POOL.find((q) => q.id === id);
 export const ficheOf = (subId) => SPEC_FICHES[subId] || [];
+/** Concepts des auteurs rattachés au sous-domaine : [{ who, items: [{ c, d, ex }] }]. */
+export const conceptsOf = (subId) => SPEC_CONCEPTS[subId] || [];
+export const conceptCount = (subId) => conceptsOf(subId).reduce((t, a) => t + a.items.length, 0);
 
 // ---------- Examen blanc conforme à la spécification ----------
 // 70 QCM : 14 en sciences de l'éducation (20 %) répartis 40/40/20, puis 56 en didactique (80 %), 14 par axe.
@@ -154,6 +158,6 @@ export function specCoverage(st) {
   return SPEC_SUBS.map((s) => {
     const qs = idx[s.id]; const seen = qs.filter((q) => q.id in (st?.state.spec || {})).length;
     const ok = qs.filter((q) => st?.state.spec?.[q.id] === 1).length;
-    return { ...s, total: qs.length, seen, ok, fiches: ficheOf(s.id).length };
+    return { ...s, total: qs.length, seen, ok, fiches: ficheOf(s.id).length, concepts: conceptCount(s.id) };
   });
 }

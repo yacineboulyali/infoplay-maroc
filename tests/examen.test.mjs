@@ -480,3 +480,14 @@ test('spécification 2026 : progression par question au premier essai', () => {
   st.specExamDone(12.5, { PSY: [4, 6] });
   assert.equal(st.state.specExam[0].score, 12.5);
 });
+
+import { conceptsOf } from '../src/examen/spec.js';
+test('spécification 2026 : concepts des auteurs dans chaque sous-domaine (définition + exemple)', () => {
+  for (const s of SPEC_SUBS) {
+    const list = conceptsOf(s.id);
+    assert.ok(list.length >= 3, 'auteurs : ' + s.id);
+    for (const a of list) for (const it of a.items) assert.ok(a.who && it.c && it.d.length > 20 && it.ex.length > 15, `${s.id} · ${it.c}`);
+  }
+  const bandura = conceptsOf('P1').find((a) => a.who.includes('باندورا'));
+  assert.ok(bandura.items.some((it) => it.c.includes('الفاعلية الذاتية')));
+});

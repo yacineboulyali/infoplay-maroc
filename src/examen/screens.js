@@ -29,7 +29,7 @@ import {
   EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, T2_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
 import { SITUATIONS_INFO, situationById } from './data/situations-info.js';
-import { SPEC, SPEC_SOURCE, SPEC_PLAN, SPEC_SIZE, subById, domainById, specOf, specQuestions, specExamSet, specCoverage, ficheOf } from './spec.js';
+import { SPEC, SPEC_SOURCE, SPEC_PLAN, SPEC_SIZE, subById, domainById, specOf, specQuestions, specExamSet, specCoverage, ficheOf, conceptsOf } from './spec.js';
 import { conceptTitle } from './data/concept-titles.js';
 import { LESSON_EXAMPLES } from './data/lesson-examples.js';
 import { trBtn, trLine, trBlock, trOpt } from './tr-ui.js';
@@ -1182,17 +1182,33 @@ function specHub(st) {
         return h('li', null, h('a', { class: 'ex-spec-sub', href: `${BASE}/spec/${x.id}` },
           h('span', { class: 'ex-spec-id' }, x.id),
           h('span', { class: 'ex-spec-sb' }, h('b', null, x.title),
-            h('small', null, c.lang === 'ar' ? `${cv.total} سؤالا · ${cv.ok} متقنة · ${cv.fiches} بطاقة` : `${cv.total} questions · ${cv.ok} maîtrisées · fiche ${cv.fiches ? '✓' : '—'}`),
+            h('small', null, c.lang === 'ar' ? `${cv.total} سؤالا · ${cv.ok} متقنة · ${cv.concepts} مفهوما` : `${cv.total} questions · ${cv.ok} maîtrisées · ${cv.concepts} concepts`),
             progBar(cv.total ? cv.ok / cv.total : 0, x.title))));
       }))))));
   const hist = st.state.specExam?.length ? h('div', { class: 'ex-history' }, h('h3', null, 'Tes examens blancs conformes'),
     h('ol', null, st.state.specExam.map((b) => h('li', { class: isEliminated(b.score) ? 'ko' : null }, h('b', null, `${fmtPts(b.score)}/20`), ' · ', new Date(b.at).toLocaleDateString('fr-FR'))))) : null;
   return [topbar(st, { title: 'Test 2 · Spécification 2026', back: BASE }), h('div', { class: 'ex-body ex-spec' }, head, ...comps, hist), bottomNav('spec')];
 }
+// Termes à surligner dans la fiche : le nom de chaque concept (avant la parenthèse) et ses variantes séparées par « / ».
+function conceptTerms(concepts) {
+  const out = new Set();
+  for (const a of concepts) for (const it of a.items) {
+    const base = it.c.split(/[(:]/)[0];
+    for (const t of base.split(/\s*[/،,]\s*|\s+et\s+|\s+vs\s+|\s+مقابل\s+/)) { const w = t.trim(); if (w.length >= 4) out.add(w); }
+  }
+  return [...out].sort((a, b) => b.length - a.length);
+}
+function markConcepts(text, terms) {
+  if (!terms.length) return [text];
+  const esc = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`(${esc.join('|')})`, 'gi');
+  return String(text).split(re).map((part, i) => (i % 2 ? h('mark', { class: 'ex-cpt-mark' }, part) : part)).filter((x) => x !== '');
+}
 function specSubPage(st, x) {
   const c = SPEC.find((k) => k.id === x.comp); const d = domainById(x.domain); const ar = x.lang === 'ar';
   const cv = specCoverage(st).find((k) => k.id === x.id); const fiches = ficheOf(x.id);
   const gen = specQuestions(x.id).filter((q) => q.spec).length;
+  const concepts = conceptsOf(x.id); const terms = conceptTerms(concepts);
   return [topbar(st, { title: `${x.id} · ${ar ? 'علوم التربية' : 'Didactique'}`, back: BASE + '/spec' }), h('div', { class: 'ex-body ex-spec', style: `--c:${d.color}` },
     h('section', { class: 'ex-card ex-spec-head', ...langAttrs(x.lang) },
       h('small', { class: 'ex-spec-crumb' }, `${c.title} › ${d.title}`),
@@ -1202,9 +1218,17 @@ function specSubPage(st, x) {
       h('div', { class: 'ex-actions' }, h('a', { class: 'ex-btn ex-primary', href: `${BASE}/spec/${x.id}/quiz` }, ar ? 'تمرن · 10 أسئلة' : 'S’entraîner · 10 questions'))),
     h('h3', { class: 'ex-spec-h3', ...langAttrs(x.lang) }, ar ? 'بطاقة «ما يجب تذكره»' : 'Fiche « à retenir »'),
     ...fiches.map((f) => h('article', { class: 'ex-card ex-spec-fiche', ...langAttrs(x.lang) },
-      h('h4', null, f.t), h('p', null, f.p),
-      h('ul', { class: 'ex-spec-keys' }, f.keys.map((k) => h('li', null, k))),
-      h('p', { class: 'ex-src' }, '📚 ', f.src)))), bottomNav('spec')];
+      h('h4', null, f.t), h('p', null, ...markConcepts(f.p, terms)),
+      h('ul', { class: 'ex-spec-keys' }, f.keys.map((k) => h('li', null, ...markConcepts(k, terms)))),
+      h('p', { class: 'ex-src' }, '📚 ', f.src))),
+    concepts.length ? h('h3', { class: 'ex-spec-h3', ...langAttrs(x.lang) }, ar ? 'مفاهيم العلماء والباحثين في هذا المجال' : 'Concepts clés des auteurs de ce sous-domaine') : null,
+    concepts.length ? h('p', { class: 'ex-muted', ...langAttrs(x.lang) }, ar ? 'كل مفهوم مع تعريفه ومثال من قسم المعلوميات. المفاهيم الواردة في البطاقة أعلاه مميزة باللون الأحمر الباهت.' : 'Chaque concept avec sa définition et un exemple en classe d’informatique. Les concepts cités dans la fiche ci-dessus sont surlignés en rouge pâle.') : null,
+    ...concepts.map((a) => h('section', { class: 'ex-card ex-cpt-author', ...langAttrs(x.lang) },
+      h('h4', { class: 'ex-cpt-who' }, '👤 ', a.who),
+      h('div', { class: 'ex-cpt-list' }, a.items.map((it) => h('article', { class: 'ex-cpt' },
+        h('b', { class: 'ex-cpt-c' }, it.c),
+        h('p', { class: 'ex-cpt-d' }, it.d),
+        h('p', { class: 'ex-cpt-ex' }, h('span', { class: 'ex-cpt-tag' }, ar ? 'مثال' : 'Exemple'), ' ', it.ex))))))), bottomNav('spec')];
 }
 function specExamScreen(st) {
   const root = h('div', { class: 'ex-body' });

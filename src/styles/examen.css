@@ -1433,3 +1433,14 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 .ex-spec-tab th,.ex-spec-tab td{padding:6px 8px;border-bottom:1px solid var(--ex-line,rgba(0,0,0,.08));text-align:start}
 .ex-spec-tab tr.ko td{color:#dc2626;font-weight:700}
 .ex-spec-weak{padding-inline-start:1.2em}
+
+/* Concepts des auteurs : rouge pâle (mélangé à la couleur de carte pour rester lisible en thème clair comme sombre) */
+.ex-cpt-author{border-inline-start:5px solid color-mix(in srgb,#ef4444 45%,var(--ex-card));background:color-mix(in srgb,#ef4444 5%,var(--ex-card))}
+.ex-cpt-who{margin:0 0 8px;color:color-mix(in srgb,#dc2626 75%,var(--ex-ink))}
+.ex-cpt-list{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.ex-cpt{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#ef4444 11%,var(--ex-card));border:1px solid color-mix(in srgb,#ef4444 28%,var(--ex-card))}
+.ex-cpt-c{display:block;color:color-mix(in srgb,#dc2626 75%,var(--ex-ink));font-size:1rem;margin-bottom:4px}
+.ex-cpt-d{margin:0 0 6px;line-height:1.6}
+.ex-cpt-ex{margin:0;line-height:1.6;font-size:.94rem}
+.ex-cpt-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,#ef4444 22%,var(--ex-card));font-weight:700;font-size:.8rem}
+.ex-cpt-mark{background:color-mix(in srgb,#ef4444 18%,var(--ex-card));color:inherit;border-radius:4px;padding:0 3px;font-weight:600}
