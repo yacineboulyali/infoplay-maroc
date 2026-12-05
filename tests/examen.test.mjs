@@ -511,3 +511,17 @@ test('parcours prédictif : en bas de chaque partie, axes probables tirés des a
   const draws = new Set(Array.from({ length: 6 }, () => generatedExam('D1').map((q) => q.id).sort().join()));
   assert.ok(draws.size > 1, 'un nouvel examen à chaque fois');
 });
+
+test('عجلة الرواد : 7 domaines, chaque pionnier complet (افهم، احفظ، مثال, schéma) et cité dans la plateforme', async () => {
+  const { DOMAINS, PIONEERS } = await import('../src/examen/data/rouad.js');
+  const { mentionsOf } = await import('../src/examen/roue.js');
+  assert.equal(DOMAINS.length, 7);
+  assert.ok(PIONEERS.length >= 50);
+  assert.equal(new Set(PIONEERS.map((p) => p.id)).size, PIONEERS.length);
+  for (const d of DOMAINS) assert.ok(d.short && d.icon && PIONEERS.some((p) => p.dom === d.id), d.id);
+  for (const p of PIONEERS) {
+    assert.ok(DOMAINS.some((d) => d.id === p.dom) && p.u && p.ex && p.key && p.m.length >= 2 && p.al.length, p.id);
+    assert.ok(['seq', 'set'].includes(p.st.t) && p.st.items.length >= 2, p.id);
+  }
+  assert.ok(PIONEERS.filter((p) => mentionsOf(p).length).length >= 45);
+});

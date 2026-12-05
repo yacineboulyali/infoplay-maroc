@@ -1,6 +1,6 @@
 import { uiIcon } from './utils/ui-icon.js';
 import { egtsiScreen } from './egtsi106/screen.js';
-import { examenScreen } from './examen/screens.js';
+import { examenScreen, roueLink } from './examen/screens.js';
 import { activityVisual, visualPractice } from './pro/practice.js';
 import { officeArt } from './pro/visuals.js';
 import { mechanicIcon, semanticIcon } from './utils/semantic-icons.js';
@@ -136,6 +136,7 @@ function header(prof) {
         h('span', null, 'InfoPlay ', h('b', null, 'Maroc'))
       ),
       h('div', { class: 'top-tools' },
+        roueLink('top-roue'),
         soundButton(prof),
         themeButton(),
         prof ? h('button', { type: 'button', class: 'switch-user', title: `Connecté : ${prof.displayName}`, onclick: () => { store.logout(); go('#/profils'); } }, semanticIcon('', { kind: 'user' }), h('span', { class: 'switch-label' }, 'Changer l’utilisateur')) : null,

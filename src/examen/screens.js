@@ -36,6 +36,8 @@ import { trBtn, trLine, trBlock, trOpt } from './tr-ui.js';
 import { trAr } from './i18n.js';
 import { sfx, sfxOn, setSfx } from './sfx.js';
 import { renderNotes, NOTES_GLOBAL, notesOf } from './notes.js';
+import { roueView, miniWheel } from './roue.js';
+import { PIONEERS as ROUAD } from './data/rouad.js';
 
 // Encadré « Exemple » : un cas concret qui accompagne chaque explication.
 function exampleBox(text, lang, label, ar) {
@@ -97,8 +99,12 @@ function topbar(st, { title = 'Examen pro', back = null } = {}) {
     back ? h('a', { class: 'ex-back', href: back, 'aria-label': 'Retour' }, '←') : h('a', { class: 'ex-back ex-home', href: '#/profils', 'aria-label': 'Accueil InfoPlay' }, '🏠'),
     h('h1', { tabindex: '-1' }, title),
     topMenu(),
-    h('div', { class: 'ex-chips' }, themeButton()),
+    h('div', { class: 'ex-chips' }, roueLink(), themeButton()),
     h('a', { class: 'ex-avatar' + (activeTab() === 'profil' ? ' on' : ''), href: BASE + '/profil', title: 'Profil', 'aria-label': 'Mon profil' }, navIcon('profil')));
+}
+// Icône de l'en-tête : accès libre (sans mot de passe) à la roue des pionniers.
+export function roueLink(cls = 'ex-roue-btn') {
+  return h('a', { class: cls, href: BASE + '/roue', title: 'عجلة الرواد · مجانا', 'aria-label': 'عجلة الرواد (مجانا)' }, miniWheel('rw-ico'));
 }
 // Onglet actif, déduit de l'adresse.
 function activeTab() {
@@ -190,7 +196,7 @@ function hub(st) {
           h('small', null, `${pr.lesson ? '📖 ✓ · ' : ''}${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`),
           progBar(pr.ratio, p.short),
           bandChip(st, p.id))));
-    }))));
+    }), g.id === 'S' ? roueTile() : null)));
   // Mobile : une seule colonne. Ordinateur et grande tablette : tableau de bord à gauche, parcours à droite.
   // Mobile : une colonne. Ordinateur : bandeau « candidat » + diagnostic en haut, leçons en grille dessous.
   return [topbar(st, { title: 'Examen professionnel' }), h('div', { class: 'ex-body ex-dash' },
@@ -200,6 +206,12 @@ function hub(st) {
         hero, h('div', { class: 'ex-cand-row' }, cta, quick)),
       h('section', { class: 'ex-diag', 'aria-label': 'Diagnostic' }, positionCard(st))),
     h('div', { class: 'ex-lessons' }, specTile(st), notesHub(), ...groups)), bottomNav('hub')];
+}
+// Tuile ronde « عجلة الرواد », sous la dernière partie (المهننة والقيادة التربوية ودور المدرس).
+function roueTile() {
+  return h('li', { class: 'ex-roue-li' }, h('a', { class: 'ex-roue-card', href: BASE + '/roue', ...langAttrs('ar') },
+    miniWheel('rw-tile-wheel'),
+    h('span', { class: 'ex-roue-txt' }, h('b', null, 'عجلة الرواد'), h('small', null, `${ROUAD.length} رائدا · أدر، افهم، احفظ`))));
 }
 // Accès aux situations longues du test 1 (rédaction + auto-évaluation), en tête du groupe S.
 function situationsTile(st) {
@@ -1302,6 +1314,8 @@ function specExamScreen(st) {
 }
 
 export function examenScreen(q, pid) {
+  // La roue des pionniers est en accès libre : pas de mot de passe.
+  if (q[1] === 'roue') return h('main', { id: 'main', class: 'ex-app ex-roue', 'data-own-sound': '' }, roueView({ back: hasAccess() ? BASE : '#/profils', free: !hasAccess() }));
   if (!hasAccess()) {
     const main = h('main', { id: 'main', class: 'ex-app ex-locked', 'data-own-sound': '', onclick: moduleClick });
     main.append(lockScreen(() => main.replaceWith(examenScreen(q, pid))));

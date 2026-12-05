@@ -1475,3 +1475,113 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 .ex-top .ex-tnav-i{flex:none}
 @media (min-width:1024px){.ex-top h1{min-width:120px}}
 @media (min-width:1600px){.ex-top .ex-tnav-i{padding:10px 14px;font-size:.95rem}}
+
+/* ====================================================== عجلة الرواد (#/examen/roue) */
+.ex-roue{min-height:100vh;background:radial-gradient(circle at 50% 18%,#fff6e8 0,#fbefec 42%,#f3e3dd 100%);color:#2a1a14}
+.rw-top{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#8b1e0fee;color:#fff;backdrop-filter:blur(6px)}
+.rw-top h1{flex:1;margin:0;font-size:1.15rem;font-weight:900}
+.rw-back,.rw-snd{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff2;color:#fff;border:none;font-size:1.2rem;text-decoration:none;cursor:pointer}
+.rw-count{background:#fff;color:#8b1e0f;border-radius:20px;padding:3px 12px;font-weight:800;font-size:.85rem;white-space:nowrap}
+.rw-body{max-width:620px;margin:0 auto;padding:12px 14px 40px;text-align:center}
+.rw-intro{margin:4px 0 10px;color:#5a3a30;font-size:.95rem;line-height:1.7}
+.rw-free{margin-top:16px;color:#8b1e0f;font-weight:700}
+.rw-crumbs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.rw-crumb{border:2px solid #e2c7bf;background:#fff;border-radius:20px;padding:3px 12px;font:inherit;font-size:.85rem;font-weight:800;color:#9a7b72}
+.rw-crumb.on{border-color:#8b1e0f;color:#8b1e0f}
+.rw-crumb.done{background:var(--c);border-color:var(--c);color:#fff;cursor:pointer}
+.rw-stage{position:relative;display:grid;place-items:center;margin:4px auto}
+.rw-wheel{width:min(92vw,440px);height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;filter:drop-shadow(0 10px 18px #5a120833);overflow:visible}
+.rw-wheel.grab{cursor:grabbing}
+.rw-wheel.rw-branch{width:min(90vw,420px)}
+.rw-seg{stroke:none}
+.rw-sep{stroke:#fff;stroke-width:1.2;stroke-opacity:.85}
+.rw-lab{fill:#fff;font-weight:900;font-family:inherit;paint-order:stroke;stroke:#0003;stroke-width:1.2px}
+.rw-mark{fill:#fff;font-weight:900}
+.rw-glow{fill:#fff;fill-opacity:0;stroke:#facc15;stroke-width:3;stroke-linejoin:round;animation:rwGlow 1s ease-in-out infinite alternate;pointer-events:all;cursor:pointer}
+@keyframes rwGlow{from{fill-opacity:.08;stroke-opacity:.6}to{fill-opacity:.3;stroke-opacity:1}}
+.rw-rim-c{fill:none;stroke:#5a1208;stroke-width:9}
+.rw-bulb{fill:#fde68a;animation:rwBulb .9s steps(1) infinite}
+.rw-bulb.b2{animation-delay:.45s}
+.rw-wheel.spinning .rw-bulb{animation-duration:.22s}
+@keyframes rwBulb{0%{fill:#fde68a;filter:drop-shadow(0 0 2px #facc15)}50%{fill:#7c2d12;filter:none}}
+.rw-pegs circle{fill:#fff;stroke:#5a1208;stroke-width:.8}
+.rw-ptr path{fill:#facc15;stroke:#5a1208;stroke-width:2;stroke-linejoin:round}
+.rw-ptr{transform-origin:0 -116px}
+.rw-ptr.flap{animation:rwFlap .12s ease-out}
+@keyframes rwFlap{0%{transform:rotate(0)}40%{transform:rotate(-16deg)}100%{transform:rotate(0)}}
+.rw-hub{cursor:pointer;outline:none}
+.rw-hub circle{fill:#fff;stroke:#5a1208;stroke-width:4;transition:r .15s}
+.rw-hub text{fill:#8b1e0f;font-weight:900;font-family:inherit}
+.rw-hub:hover circle,.rw-hub:focus-visible circle{fill:#fff7d6}
+.rw-wheel:not(.spinning) .rw-hub circle{animation:rwPulse 1.6s ease-in-out infinite}
+@keyframes rwPulse{50%{stroke:#facc15;stroke-width:5.5}}
+.rw-in .rw-wheel{animation:rwIn .55s cubic-bezier(.2,.9,.3,1.2)}
+.rw-branch-in .rw-wheel{animation:rwBranch .7s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes rwIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes rwBranch{from{transform:scale(.25) rotate(-200deg);opacity:0}to{transform:none;opacity:1}}
+.rw-hint{min-height:1.4em;margin:6px 0;color:#7a5a50;font-weight:700}
+.rw-result{min-height:86px;display:grid;place-items:center}
+.rw-pick{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px solid var(--c);background:#fff;border-radius:18px;padding:10px 22px;font:inherit;color:#2a1a14;box-shadow:0 6px 16px #5a120822;animation:rwPop .45s cubic-bezier(.2,.9,.3,1.4)}
+.rw-pick small{color:#7a5a50;font-weight:700}
+.rw-pick b{font-size:1.3rem;color:var(--c)}
+.rw-pick-p{cursor:pointer;position:relative}
+.rw-pick-p:hover{transform:translateY(-2px)}
+.rw-tap{position:absolute;left:-10px;bottom:-10px;font-size:1.5rem;animation:rwTap 1s ease-in-out infinite}
+@keyframes rwTap{50%{transform:translate(-4px,-6px)}}
+@keyframes rwPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.rw-btn{border:none;border-radius:14px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer;background:#f3e3dd;color:#5a1208}
+.rw-go{margin-top:6px;background:var(--c);color:#fff}
+.rw-confetti{position:absolute;top:8%;left:50%;width:0;height:0;pointer-events:none;z-index:2}
+.rw-confetti i{position:absolute;width:8px;height:12px;border-radius:2px;animation:rwConf var(--d) cubic-bezier(.15,.7,.4,1) forwards}
+@keyframes rwConf{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+/* feuille glissante */
+.rw-layer{position:fixed;inset:0;z-index:60}
+.rw-backdrop{position:absolute;inset:0;background:#1a0a0699;opacity:0;transition:opacity .25s}
+.rw-sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;height:92vh;height:92dvh;background:#fffaf7;border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px #0004;color:#2a1a14}
+.rw-sheet-head{position:relative;color:#fff;border-radius:22px 22px 0 0;padding:16px 16px 12px;cursor:grab;touch-action:none;user-select:none}
+.rw-grip{position:absolute;top:6px;left:50%;width:46px;height:5px;margin-left:-23px;border-radius:5px;background:#fff9}
+.rw-sheet-t h2{margin:0;font-size:1.45rem}
+.rw-sheet-t small{display:block;opacity:.9;text-align:right}
+.rw-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rw-tags span{background:#fff3;border-radius:12px;padding:1px 10px;font-size:.8rem}
+.rw-x{position:absolute;top:12px;left:12px;width:36px;height:36px;border-radius:50%;border:none;background:#fff3;color:#fff;font-size:1rem;cursor:pointer}
+.rw-sheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 16px 30px;text-align:right;line-height:1.8}
+.rw-dg{overflow-x:auto}
+.rw-step{border-right:5px solid var(--c);background:#fff;border-radius:12px;padding:8px 14px;margin:10px 0;box-shadow:0 2px 8px #5a120812}
+.rw-step h3{margin:0 0 4px;color:var(--c);font-size:1.05rem}
+.rw-step h3 i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:.85rem;margin-left:6px}
+.rw-step p{margin:0}.rw-step ul{margin:0;padding-right:20px}
+.rw-mem{background:#fff8e6}.rw-ex{background:#eef7f1}
+.rw-key{margin-top:8px;border:1.5px dashed var(--c);border-radius:10px;padding:6px 10px;font-weight:800;background:#fff}
+.rw-parts{font-size:.82rem;color:#7a5a50;border-top:1px solid #ecd9d2;padding-top:8px}
+.rw-sheet-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rw-sheet-acts .rw-btn{flex:1 1 140px}
+.rw-ok{background:#15803d;color:#fff}.rw-ok.on{background:#dcfce7;color:#15803d}
+/* tuile ronde de l'accueil et icône d'en-tête */
+.ex-roue-li{display:grid;place-items:center;grid-column:1/-1;padding:10px 0 4px}
+.ex-roue-card{position:relative;display:grid;place-items:center;width:min(100%,240px);aspect-ratio:1;border-radius:50%;text-decoration:none;color:#fff;box-shadow:0 10px 24px #5a120833;transition:transform .2s}
+.ex-roue-card:hover{transform:scale(1.04)}
+.rw-tile-wheel{position:absolute;inset:0;width:100%;height:100%;animation:rwTurn 24s linear infinite}
+.ex-roue-card:hover .rw-tile-wheel{animation-duration:3s}
+@keyframes rwTurn{to{transform:rotate(360deg)}}
+.ex-roue-txt{position:relative;display:grid;place-items:center;width:58%;aspect-ratio:1;border-radius:50%;background:#8b1e0f;border:4px solid #fff;text-align:center;padding:6px}
+.ex-roue-txt b{font-size:1.1rem;line-height:1.2}.ex-roue-txt small{font-size:.72rem;opacity:.9;line-height:1.3}
+.ex-roue-btn,.top-roue{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;flex:none;text-decoration:none}
+.rw-ico{width:32px;height:32px;transition:transform .5s}
+.ex-roue-btn:hover .rw-ico,.top-roue:hover .rw-ico{transform:rotate(200deg)}
+@media (prefers-reduced-motion:reduce){.rw-tile-wheel,.rw-bulb,.rw-glow,.rw-tap,.rw-hub circle{animation:none!important}}
+
+/* schémas des pionniers (rouad-diagram.js), dans la feuille de la roue */
+.rw-dg .dg{margin:6px 0 10px}
+.rw-dg .dg-h{font-weight:800;font-size:14px;margin-bottom:8px}
+.rw-dg .dg-seq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}
+.rw-dg .dg-box{border:2px solid;border-radius:12px;padding:6px 10px;background:#fff;text-align:center;min-width:70px;max-width:150px}
+.rw-dg .dg-box small{display:inline-block;color:#fff;border-radius:8px;padding:0 7px;font-size:11px;margin-bottom:3px;direction:ltr}
+.rw-dg .dg-box b{display:block;font-size:13px;line-height:1.35}
+.rw-dg .dg-arrow{font-size:20px;font-weight:900}
+.rw-dg .dg-set{position:relative;margin:0 auto;max-width:100%}
+.rw-dg .dg-set svg{position:absolute;inset:0}
+.rw-dg .dg-node{position:absolute;width:156px;min-height:44px;box-sizing:border-box;border:2px solid;border-radius:12px;background:#fff;font-size:12.5px;font-weight:700;line-height:1.3;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:4px 6px}
+.rw-dg .dg-node small{font-size:10.5px;font-weight:800;direction:ltr}
+.rw-dg .dg-center{position:absolute;width:140px;height:48px;border-radius:24px;color:#fff;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0002}
+.rw-dg .dg-box{background:#fff}
