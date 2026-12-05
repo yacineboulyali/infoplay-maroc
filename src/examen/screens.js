@@ -24,7 +24,7 @@ import { audio } from '../audio/audio.js';
 import { GROUPS, PARTS, partById } from './data/parts.js';
 import {
   QUESTIONS, levelsOf, annalesStart, levelYear, isYearStart, levelName, letters, hintFor, correctFeedback, wrongFeedback, createExamStore,
-  blancSet, byId, conceptFor, predStart, isPredLevel, PRED_YEAR,
+  blancSet, byId, conceptFor, predStart, isPredLevel, PRED_FROM, forecastOf, forecastFor, generatedExam, generateFrom, GEN_SIZE, isPred,
   positionSet, analyzePosition, shuffleArr, shuffled, bandOf, levelOfScore, MASTERY_BANDS, POSITION_PLAN, exampleFor,
   EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, T2_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
@@ -210,11 +210,11 @@ function situationsTile(st) {
       h('small', null, `القسم، العتاد، المتعلمون، المشكل · أسئلة متدرجة مع عناصر الإجابة وشبكة التصحيح · ${done}/${SITUATIONS_INFO.length} منجزة`)),
     h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '‹'));
 }
-// Fiches transversales : références de la réforme et analyse du concours 2026 (couleur ambre des annales probables).
+// Fiches transversales : références de la réforme (couleur rouge brun du parcours prédictif).
 function notesHub() {
   return h('section', { class: 'ex-group ex-notes-hub', ...langAttrs('ar') },
-    h('header', null, h('span', { class: 'ex-gico', 'aria-hidden': 'true' }, '📒'), h('div', null, h('h2', null, 'نوطات المراجعة والحوليات المقترحة 2026'),
-      h('p', null, 'القانون الإطار والرؤية والقانون 59.21 في بطاقات تفاعلية، وتحليل مباراة 28 نونبر 2026. في كل جزء: «الدرس السريع» و«حوليات مقترحة 2026» باللون البرتقالي.'))),
+    h('header', null, h('span', { class: 'ex-gico', 'aria-hidden': 'true' }, '📒'), h('div', null, h('h2', null, 'نوطات المراجعة والمسار التنبؤي'),
+      h('p', null, 'القانون الإطار والرؤية والقانون 59.21 في بطاقات تفاعلية. وفي أسفل كل جزء: «مسار تنبؤي وامتحانات مولدة» مبني على حوليات 2021-2025.'))),
     h('div', { class: 'ex-notes-cards' }, Object.values(NOTES_GLOBAL).map((n) => h('a', { class: 'ex-notes-card', href: `${BASE}/notes/${n.id}` },
       h('span', { class: 'ex-notes-card-i', 'aria-hidden': 'true' }, n.icon), h('span', null, h('b', null, n.title), h('small', null, n.sub))))));
 }
@@ -228,13 +228,13 @@ function partPage(st, p) {
     h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, p.lang === 'ar' ? '‹' : '›'));
   const a0 = annalesStart(p.id); const ar = p.lang === 'ar'; const p0 = predStart(p.id);
   // Leçon rapide en notes : l'essentiel des annales en blocs interactifs (avant la leçon animée).
-  const nt = notesOf(p.id); const n26 = lv.flat().filter((q) => q.contest && q.year === 2026).length;
+  const nt = notesOf(p.id);
   const notesTile = nt ? h('a', { class: 'ex-lesson-tile ex-notes-tile', href: `${BASE}/p/${p.id}/notes` },
     h('span', { class: 'ex-lt-ico', 'aria-hidden': 'true' }, '⚡'),
     h('span', null, h('b', null, ar ? 'الدرس السريع · نوطات' : 'Leçon rapide · notes'),
-      h('small', null, ar ? `${nt.blocks.length} بطاقات تفاعلية${n26 ? ` + ${n26} أسئلة من مباراة 2026` : ''}` : `${nt.blocks.length} blocs interactifs${n26 ? ` + ${n26} questions du concours 2026` : ''}`)),
+      h('small', null, ar ? `${nt.blocks.length} بطاقات تفاعلية` : `${nt.blocks.length} blocs interactifs`)),
     h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, ar ? '‹' : '›')) : null;
-  const path = h('ol', { class: 'ex-path' }, lv.flatMap((qs, k) => {
+  const node = (qs, k) => {
     const done = st.state.levels[p.id + ':' + k]; const next = st.isLevelNext(p.id, k);
     const ann = a0 >= 0 && k >= a0; const pred = isPredLevel(p.id, k);
     const name = levelName(p.id, k, ar);
@@ -242,14 +242,13 @@ function partPage(st, p) {
     // Tous les niveaux s'ouvrent ; ceux qui ne sont ni faits ni conseillés restent pâles.
     const state = done ? 'done' : next ? 'open' : 'pending';
     const tip = done ? null : next ? (ar ? 'المستوى الموصى به' : 'Niveau conseillé') : (ar ? 'لم يحن دوره بعد، لكنه متاح' : 'Pas encore à ton programme, mais accessible');
-    const node = h('li', { style: `--i:${k}`, class: (k % 2 ? 'r' : 'l') + (ann ? ' ann' : '') + (pred ? ' pred' : '') },
+    return h('li', { style: `--i:${k}`, class: (k % 2 ? 'r' : 'l') + (ann ? ' ann' : '') + (pred ? ' pred' : '') },
       h('a', { class: 'ex-lnode ' + state, href: `${BASE}/p/${p.id}/n/${k}`, title: tip }, ...inner));
-    if (k === p0) {
-      const n = lv.filter((_, i) => isPredLevel(p.id, i)).flat().length;
-      return [h('li', { class: 'ex-path-sep ex-pred-sep' }, h('b', null, ar ? `🔮 حوليات مقترحة ${PRED_YEAR}` : `🔮 Annales probables ${PRED_YEAR}`, h('span', { class: 'ex-sep-n' }, ar ? `${n} أسئلة` : `${n} questions`)),
-        h('small', null, ar ? 'أسئلة محتملة في امتحان 2026، على نمط مباراة 28 نونبر 2026: خمسة اختيارات، سياقات رقمية وذكاء اصطناعي، مع الجواب والتغذية الراجعة.' : 'Questions probables pour 2026, sur le modèle du concours du 28/11/2026 : cinq propositions, contextes numériques et IA, corrigé et feedback.')), node];
-    }
-    if (!isYearStart(p.id, k)) return [node];
+  };
+  const last = p0 >= 0 ? p0 : lv.length;
+  const path = h('ol', { class: 'ex-path' }, lv.slice(0, last).flatMap((qs, k) => {
+    const nd = node(qs, k);
+    if (!isYearStart(p.id, k)) return [nd];
     // Une étiquette par année d'annales : nombre de questions et provenance (examen professionnel, concours d'enseignement).
     const y = levelYear(p.id, k); const yq = lv.filter((_, i) => levelYear(p.id, i) === y).flat();
     const nC = yq.filter((q) => q.contest).length; const nE = yq.length - nC;
@@ -258,8 +257,10 @@ function partPage(st, p) {
       : [nE ? 'examen d’aptitude professionnelle' : '', nC ? 'concours de recrutement (corrigé commenté)' : ''].filter(Boolean).join(' et ');
     const sep = h('li', { class: 'ex-path-sep' }, h('b', null, ar ? `📝 حوليات ${y}` : `📝 Annales ${y}`, h('span', { class: 'ex-sep-n' }, ar ? `${yq.length} سؤالا` : `${yq.length} questions`)),
       h('small', null, ar ? `من مواضيع ${y}: ${from}. مفتوحة مباشرة.` : `Sujets ${y} : ${from}. Accessibles tout de suite.`));
-    return [sep, node];
+    return [sep, nd];
   }));
+  // En bas de chaque partie : parcours prédictif (axes probables, questions rédigées) et examens générés.
+  const predLv = p0 >= 0 ? lv.slice(p0).map((qs, i) => node(qs, p0 + i)) : [];
   return [topbar(st, { title: p.short, back: BASE }), h('div', { class: 'ex-body ex-split', style: `--c:${p.color}`, ...langAttrs(p.lang) },
     h('aside', { class: 'ex-side' },
       // Sur téléphone, la grande illustration de la partie ouvre la page (bandeau masqué au-delà de 700 px).
@@ -269,17 +270,43 @@ function partPage(st, p) {
         progBar(pr.ratio, ar ? 'التقدم' : 'Progression de la partie')),
       notesTile, lesson,
       !pr.lesson ? h('p', { class: 'ex-tip' }, p.lang === 'ar' ? '💡 ابدأ بالدرس: يهيئك للأسئلة.' : '💡 Commence par la leçon : elle prépare aux questions.') : null),
-    h('div', { class: 'ex-main' }, path)), bottomNav('hub')];
+    h('div', { class: 'ex-main' }, path, predictBlock({ lang: p.lang, forecast: forecastOf(p.id), levels: predLv, predCount: lv.flat().filter(isPred).length, genHref: `${BASE}/p/${p.id}/gen` }))), bottomNav('hub')];
+}
+
+// ---------- Parcours prédictif et examens générés (bas de chaque partie, rouge brun) ----------
+const PRED_LEVEL = { ar: { high: 'مرجح جدا', mid: 'مرجح', low: 'ممكن' }, fr: { high: 'très probable', mid: 'probable', low: 'possible' } };
+/** Bloc placé en bas de chaque partie : axes probables d'après les annales, niveaux de questions rédigées, examen généré. */
+function predictBlock(o) {
+  const ar = o.lang === 'ar'; const lg = ar ? 'ar' : 'fr'; const fc = o.forecast || []; const top = fc[0]?.score || 1;
+  const nPred = o.predCount || 0;
+  return h('section', { class: 'ex-predict', ...langAttrs(o.lang) },
+    h('header', { class: 'ex-predict-head' },
+      h('h2', null, ar ? '🔮 مسار تنبؤي وامتحانات مولدة' : '🔮 Parcours prédictif et examens générés'),
+      h('p', null, ar
+        ? `مبني على التجارب السابقة: حوليات ${PRED_FROM} (الامتحان المهني ومباريات التعليم). المحور الذي سقط في عدة دورات، وبكثرة، وحديثا، هو الأرجح أن يعود.`
+        : `Construit sur les sessions passées : annales ${PRED_FROM} (examen d’aptitude et concours). Un axe tombé à plusieurs sessions, souvent et récemment, a le plus de chances de revenir.`)),
+    fc.length ? h('div', { class: 'ex-predict-fc' }, h('h3', null, ar ? 'المحاور المرجحة في هذا الجزء' : 'Axes les plus probables de cette partie'),
+      h('ol', null, fc.map((f) => h('li', { class: 'ex-fc-' + f.level },
+        h('span', { class: 'ex-fc-t' }, h('b', null, f.title), h('em', null, PRED_LEVEL[lg][f.level])),
+        h('span', { class: 'ex-fc-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round((f.score / top) * 100)}%` })),
+        h('small', null, ar ? `سقط في ${f.years.join('، ')} · ${f.n} ${f.n > 10 ? 'سؤالا' : f.n > 2 ? 'أسئلة' : 'سؤال'}` : `Tombé en ${f.years.join(', ')} · ${f.n} question${f.n > 1 ? 's' : ''}`))))) : null,
+    o.levels?.length ? h('div', { class: 'ex-predict-lv' }, h('h3', null, ar ? `أسئلة مقترحة على هذه المحاور (${nPred})` : `Questions proposées sur ces axes (${nPred})`),
+      h('ol', { class: 'ex-path' }, o.levels)) : null,
+    h('div', { class: 'ex-predict-gen' },
+      h('span', { class: 'ex-predict-gen-i', 'aria-hidden': 'true' }, '🎲'),
+      h('span', null, h('b', null, ar ? `امتحان مولد · ${GEN_SIZE} أسئلة` : `Examen généré · ${GEN_SIZE} questions`),
+        h('small', null, ar ? 'أسئلة مقترحة وأسئلة من الحوليات والبنك على المحاور المرجحة، بترتيب الاحتمال. يتغير الامتحان في كل مرة.' : 'Questions proposées, puis annales et banque sur les axes probables, par ordre de probabilité. Un nouvel examen à chaque fois.')),
+      h('a', { class: 'ex-btn ex-pred-btn', href: o.genHref }, ar ? 'ولّد امتحانا' : 'Générer un examen')));
 }
 
 // ---------- Leçon rapide en notes ----------
 function notesPage(st, p) {
   const ar = p.lang === 'ar'; const k0 = predStart(p.id);
-  const seen = levelsOf(p.id).flat().filter((q) => q.contest && q.year === 2026);
+  const seen = levelsOf(p.id).flat().filter(isPred).slice(0, 4);
   const note = { ...notesOf(p.id), title: p.title, sub: ar ? 'الدرس السريع: كل ما سقط أو يُحتمل أن يسقط في الامتحان' : 'Leçon rapide : ce qui est tombé et ce qui peut tomber', lang: p.lang, color: p.color, icon: '⚡' };
   return [topbar(st, { title: ar ? 'الدرس السريع' : 'Leçon rapide', back: `${BASE}/p/${p.id}` }),
     h('div', { class: 'ex-body', ...langAttrs(p.lang) }, renderNotes(note, { base: BASE, seen, letters: letters(p.lang),
-      predHref: k0 >= 0 ? `${BASE}/p/${p.id}/n/${k0}` : null, predLabel: ar ? `حوليات مقترحة ${PRED_YEAR}` : `Annales probables ${PRED_YEAR}`,
+      predHref: k0 >= 0 ? `${BASE}/p/${p.id}/n/${k0}` : null, predLabel: ar ? 'مسار تنبؤي' : 'Parcours prédictif',
       lessonHref: `${BASE}/p/${p.id}/lecon`, lessonLabel: ar ? 'الدرس المختصر (بطاقات متحركة)' : 'Leçon animée' })), bottomNav('hub')];
 }
 function globalNotesPage(st, note) {
@@ -371,9 +398,9 @@ const examYear = (q) => String(q.exam || '').match(/\b(20\d\d)\b/)?.[1] || '';
 export const examSource = (q) => (!examYear(q) ? '' : q.contest ? (q.lang === 'ar' ? `مباراة التعليم ${examYear(q)}` : `Concours ${examYear(q)}`) : (q.lang === 'ar' ? `امتحان مهني ${examYear(q)}` : `Examen pro ${examYear(q)}`));
 // Banque par axes : la pastille donne la question du sujet dont l'exercice reprend l'axe.
 const axisChip = (q) => h('span', { class: 'ex-exam-chip', title: 'تمرين على محور سؤال من موضوع الامتحان : ' + q.axis }, `📝 محور ${q.axis.replace(/ · notion /, ' · ')}`);
-// Annales probables 2026 : pastille ambre, avec le contexte de la question (IA générative, loi-cadre…).
-const predChip = (q) => h('span', { class: 'ex-exam-chip ex-pred-chip', title: q.lang === 'ar' ? 'سؤال مقترح على نمط مباراة 28 نونبر 2026' : 'Question probable, sur le modèle du concours du 28/11/2026' },
-  `🔮 ${q.lang === 'ar' ? 'مقترح' : 'Probable'} ${PRED_YEAR}${q.ctx ? ' · ' + q.ctx : ''}`);
+// Parcours prédictif : pastille rouge brun, avec le contexte de la question (IA générative, loi-cadre…).
+const predChip = (q) => h('span', { class: 'ex-exam-chip ex-pred-chip', title: q.lang === 'ar' ? `سؤال مقترح، مبني على حوليات ${PRED_FROM}` : `Question proposée, construite sur les annales ${PRED_FROM}` },
+  `🔮 ${q.lang === 'ar' ? 'مسار تنبؤي' : 'Prédictif'}${q.ctx ? ' · ' + q.ctx : ''}`);
 const examChip = (q) => (q.pred ? predChip(q) : q.axis && !q.exam ? axisChip(q) : examSource(q) ? h('span', { class: 'ex-exam-chip', title: (q.contest ? (q.lang === 'ar' ? 'مستخرج من موضوع مباراة التعليم : ' : 'Tiré du sujet du concours de recrutement : ') : q.lang === 'ar' ? 'مستخرج من موضوع الامتحان المهني : ' : 'Tiré du sujet de l’examen d’aptitude professionnelle : ') + q.exam }, `📝 ${examSource(q)}`) : null);
 /** Source d'une question d'annales, en petit et en gris sous la question : « • Examen 2025 · Q21 ».
  *  Les questions « notion de Qn » sont construites sur la notion d'une question du sujet : on le dit. */
@@ -430,7 +457,11 @@ function typeHint(q) {
 // ---------- Lecteur de QCM (niveaux et révision) ----------
 function quizPlayer(st, { mode, part, k, sub }) {
   let list; let closeHref;
-  if (mode === 'spec') {
+  if (mode === 'gen') {
+    // Examen généré : nouveau tirage à chaque ouverture (partie ou sous-domaine de la spécification).
+    list = part ? generatedExam(part.id) : generateFrom('spec:' + sub, specQuestions(sub));
+    closeHref = part ? `${BASE}/p/${part.id}` : `${BASE}/spec/${encodeURIComponent(sub)}`;
+  } else if (mode === 'spec') {
     // Sous-domaine de la spécification : 10 questions, d'abord celles jamais réussies au premier essai.
     const all = specQuestions(sub); const sp = st.state.spec || {};
     list = [...shuffleArr(all.filter((q) => sp[q.id] !== 1)), ...shuffleArr(all.filter((q) => sp[q.id] === 1))].slice(0, 10);
@@ -611,7 +642,7 @@ function quizPlayer(st, { mode, part, k, sub }) {
     const pr = mode === 'level' ? st.partProgress(part.id) : null;
     root.replaceChildren(h('section', { class: 'ex-end' },
       h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, mode === 'review' ? examIcon('screen-review', '♻️', { size: 72 }) : examIcon('screen-level-done', '🏁', { size: 72 })),
-      h('h2', { tabindex: '-1' }, mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : mode === 'spec' ? `${sub} · série terminée !` : 'Révision terminée !'),
+      h('h2', { tabindex: '-1' }, mode === 'gen' ? 'Examen généré terminé !' : mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : mode === 'spec' ? `${sub} · série terminée !` : 'Révision terminée !'),
       h('div', { class: 'ex-end-stats' },
         h('span', null, h('b', null, `${R.firstTry}/${list.length}`), h('small', null, 'réussies du 1er coup')),
         h('span', null, h('b', null, `${Math.round(ratio * 100)} %`), h('small', null, 'taux de réussite'))),
@@ -620,7 +651,8 @@ function quizPlayer(st, { mode, part, k, sub }) {
         mode === 'level' && k + 1 < lv.length ? h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${part.id}/n/${k + 1}` }, `${levelName(part.id, k + 1, false)} →`) : null,
         mode === 'review' && st.state.review.length ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'review' }); root.replaceWith(...[].concat(v)); } }, `Encore ${Math.min(10, st.state.review.length)} questions`) : null,
         mode === 'spec' ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'spec', sub }); root.replaceWith(...[].concat(v)); window.scrollTo(0, 0); } }, 'Encore 10 questions') : null,
-        h('a', { class: 'ex-btn', href: mode === 'level' ? `${BASE}/p/${part.id}` : mode === 'spec' ? closeHref : BASE }, 'Retour'))));
+        mode === 'gen' ? h('button', { type: 'button', class: 'ex-btn ex-pred-btn', onclick: () => { const v = quizPlayer(st, { mode: 'gen', part, sub }); root.replaceWith(...[].concat(v)); window.scrollTo(0, 0); } }, '🎲 Générer un autre examen') : null,
+        h('a', { class: 'ex-btn', href: mode === 'level' ? `${BASE}/p/${part.id}` : mode === 'spec' || mode === 'gen' ? closeHref : BASE }, 'Retour'))));
     root.querySelector('h2')?.focus();
   };
   render();
@@ -1228,7 +1260,8 @@ function specSubPage(st, x) {
       h('div', { class: 'ex-cpt-list' }, a.items.map((it) => h('article', { class: 'ex-cpt' },
         h('b', { class: 'ex-cpt-c' }, it.c),
         h('p', { class: 'ex-cpt-d' }, it.d),
-        h('p', { class: 'ex-cpt-ex' }, h('span', { class: 'ex-cpt-tag' }, ar ? 'مثال' : 'Exemple'), ' ', it.ex))))))), bottomNav('spec')];
+        h('p', { class: 'ex-cpt-ex' }, h('span', { class: 'ex-cpt-tag' }, ar ? 'مثال' : 'Exemple'), ' ', it.ex)))))),
+    predictBlock({ lang: x.lang, forecast: forecastFor('spec:' + x.id, specQuestions(x.id)), genHref: `${BASE}/spec/${x.id}/gen` })), bottomNav('spec')];
 }
 function specExamScreen(st) {
   const root = h('div', { class: 'ex-body' });
@@ -1282,9 +1315,11 @@ export function examenScreen(q, pid) {
   else if (p && sub[2] === 'notes') view = notesPage(st, p);
   else if (sub[0] === 'notes' && NOTES_GLOBAL[sub[1]]) view = globalNotesPage(st, NOTES_GLOBAL[sub[1]]);
   else if (p && sub[2] === 'n' && /^\d+$/.test(sub[3] || '')) view = quizPlayer(st, { mode: 'level', part: p, k: +sub[3] });
+  else if (p && sub[2] === 'gen') view = quizPlayer(st, { mode: 'gen', part: p });
   else if (p) view = partPage(st, p);
   else if (sub[0] === 'spec' && sub[1] === 'blanc') view = specExamScreen(st);
   else if (sub[0] === 'spec' && subById(sub[1]) && sub[2] === 'quiz') view = quizPlayer(st, { mode: 'spec', sub: sub[1] });
+  else if (sub[0] === 'spec' && subById(sub[1]) && sub[2] === 'gen') view = quizPlayer(st, { mode: 'gen', sub: sub[1] });
   else if (sub[0] === 'spec' && subById(sub[1])) view = specSubPage(st, subById(sub[1]));
   else if (sub[0] === 'spec') view = specHub(st);
   else if (sub[0] === 'revision') view = quizPlayer(st, { mode: 'review' });

@@ -1,7 +1,7 @@
 // Module « Examen professionnel » : banque de QCM, leçons, feedbacks et progression ludique.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QUESTIONS, levelsOf, annalesStart, isAnnales, conceptFor, hintFor, correctFeedback, wrongFeedback, createExamStore, blancSet, shuffled, XP, HEARTS } from '../src/examen/engine.js';
+import { QUESTIONS, levelsOf, annalesStart, isAnnales, conceptFor, hintFor, correctFeedback, wrongFeedback, createExamStore, blancSet, shuffled, XP, HEARTS, predStart, isPred, forecastOf, generatedExam, GEN_SIZE } from '../src/examen/engine.js';
 import { PARTS, GROUPS } from '../src/examen/data/parts.js';
 
 const memory = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
@@ -40,7 +40,9 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
   for (const p of PARTS) {
     const a0 = annalesStart(p.id); const lv = levelsOf(p.id);
     if (a0 < 0) continue;
-    assert.ok(lv.slice(0, a0).flat().every((q) => !isAnnales(q)) && lv.slice(a0).flat().every(isAnnales), p.id);
+    // Banque d'entraînement, puis annales, puis le parcours prédictif en bas de la partie.
+    const end = predStart(p.id) >= 0 ? predStart(p.id) : lv.length;
+    assert.ok(lv.slice(0, a0).flat().every((q) => !isAnnales(q)) && lv.slice(a0, end).flat().every(isAnnales) && lv.slice(end).flat().every(isPred), p.id);
     assert.equal(st.isLevelOpen(p.id, a0), true, p.id);
   }
   // L'examen blanc garde le format de l'épreuve : QCM uniquement.
@@ -49,10 +51,9 @@ test('examen : annales 2021-2025 rangées par partie, sourcées et dans une pist
 
 test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’annales séparés par année', () => {
   const con = QUESTIONS.filter((q) => q.contest);
-  assert.equal(con.length, 299);
-  // Concours CRMEF du 28/11/2026 : 25 questions de didactique de l’informatique (D, M) et 20 de sciences de l’éducation (A).
-  assert.equal(con.filter((q) => q.year === 2026).length, 45);
-  assert.equal(con.filter((q) => q.year === 2026 && q.lang === 'fr').length, 25);
+  assert.equal(con.length, 254);
+  // Les questions du concours d'accès aux CRMEF 2026 ont été retirées de la plateforme.
+  assert.equal(QUESTIONS.filter((q) => q.year === 2026).length, 0);
   assert.equal(con.filter((q) => q.year === 2025).length, 95);
   assert.equal(con.filter((q) => q.year === 2024).length, 159);
   // Sujets 2024 : octobre (secondaire et primaire), février et avril ; aucun numéro en double dans une même session.
@@ -61,7 +62,7 @@ test('examen : concours 2024-2025 (sciences de l’éducation) et niveaux d’an
   // Concours 2025, secondaire : Q61-Q120 au complet (60 questions).
   assert.equal(new Set(con.filter((q) => /^2025 · Q\d+$/.test(q.exam)).map((q) => q.exam)).size, 60);
   for (const q of con) {
-    assert.ok(isAnnales(q) && q.type === 'qcm' && q.lang === PARTS.find((p) => p.id === q.part).lang && (q.year === 2026 || (q.part[0] === 'A' && q.lang === 'ar')), q.id);
+    assert.ok(isAnnales(q) && q.type === 'qcm' && q.lang === PARTS.find((p) => p.id === q.part).lang && q.part[0] === 'A' && q.lang === 'ar', q.id);
     assert.ok(/^\d{4}( · Q\d+( · (ابتدائي|فبراير|أبريل))?)?$/.test(q.exam) && (!q.video || /^[\w-]{11}$/.test(q.video)), q.id);
     assert.ok(q.coach.h.length === 2 && q.coach.k, q.id);
     assert.ok(!(q.answer in q.coach.w), 'feedback d’erreur sur la bonne réponse : ' + q.id);
@@ -490,4 +491,23 @@ test('spécification 2026 : concepts des auteurs dans chaque sous-domaine (défi
   }
   const bandura = conceptsOf('P1').find((a) => a.who.includes('باندورا'));
   assert.ok(bandura.items.some((it) => it.c.includes('الفاعلية الذاتية')));
+});
+
+// ---------- Parcours prédictif et examens générés (bas de chaque partie) ----------
+test('parcours prédictif : en bas de chaque partie, axes probables tirés des annales et examen généré', async () => {
+  const { NOTES_GLOBAL } = await import('../src/examen/notes.js');
+  assert.deepEqual(Object.keys(NOTES_GLOBAL), ['REF']);
+  for (const p of PARTS) {
+    const lv = levelsOf(p.id); const p0 = predStart(p.id);
+    assert.ok(p0 > 0 && lv.slice(p0).flat().every(isPred) && lv.slice(0, p0).flat().every((q) => !isPred(q)), p.id);
+    const fc = forecastOf(p.id);
+    assert.ok(fc.length >= 3 && fc.every((f) => f.title && f.years.length && f.years.every((y) => y >= 2021 && y <= 2025)), p.id);
+    assert.ok(fc.every((f, i) => i === 0 || fc[i - 1].score >= f.score), 'axes rangés par probabilité : ' + p.id);
+    const g = generatedExam(p.id);
+    assert.equal(g.length, GEN_SIZE, p.id);
+    assert.equal(new Set(g.map((q) => q.id)).size, GEN_SIZE, p.id);
+    assert.ok(g.every((q) => q.part === p.id) && g.some(isPred), p.id);
+  }
+  const draws = new Set(Array.from({ length: 6 }, () => generatedExam('D1').map((q) => q.id).sort().join()));
+  assert.ok(draws.size > 1, 'un nouvel examen à chaque fois');
 });

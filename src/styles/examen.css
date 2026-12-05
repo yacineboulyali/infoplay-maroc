@@ -1224,18 +1224,39 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
   .ex-path li.ex-path-sep small{font-size:.78rem}
 }
 
-/* ===================== Leçon rapide (notes) et annales probables 2026 (ambre) ===================== */
-.ex-app{--ex-pred:#b45309;--ex-pred-bg:#fff7ed;--ex-pred-line:#fdba74;--ex-pred-ink:#7c2d12}
-/* Annales probables : chemin, séparateur, pastille, carte de question, bouton */
+/* ===================== Leçon rapide (notes) et parcours prédictif (rouge foncé tirant sur le brun) ===================== */
+.ex-app{--ex-pred:#8b1e0f;--ex-pred-d:#5a1208;--ex-pred-bg:#fbefec;--ex-pred-line:#d9a397;--ex-pred-ink:#6b1609}
+/* Parcours prédictif : chemin, séparateur, pastille, carte de question, bouton */
 .ex-path li.pred .ex-lnode{border:2px solid var(--ex-pred-line);background:var(--ex-pred-bg)}
-.ex-path li.pred .ex-node-c{background:var(--ex-pred);box-shadow:0 4px 0 #7c2d12;color:#fff}
+.ex-path li.pred .ex-node-c{background:var(--ex-pred);box-shadow:0 4px 0 var(--ex-pred-d);color:#fff}
 .ex-path li.pred .ex-lnode.done .ex-node-c{background:var(--ex-gold);box-shadow:0 4px 0 var(--ex-gold-d)}
 .ex-path li.ex-path-sep.ex-pred-sep{border-color:var(--ex-pred-line);background:var(--ex-pred-bg)}
 .ex-path li.ex-path-sep.ex-pred-sep b{color:var(--ex-pred-ink)}
 .ex-main>.ex-path li.ex-path-sep.ex-pred-sep{border-inline-start-color:var(--ex-pred);background:var(--ex-pred-bg)}
-.ex-pred-chip{background:var(--ex-pred-bg);color:var(--ex-pred-ink);border-color:var(--ex-pred-line)}
+.ex-pred-chip{background:var(--ex-pred-bg);color:var(--ex-pred-ink);border-color:var(--ex-pred-line);font-weight:800}
 .ex-qcard-pred{border-top:5px solid var(--ex-pred)}
-.ex-btn.ex-pred-btn{background:var(--ex-pred);color:#fff;border-color:var(--ex-pred);box-shadow:0 4px 0 #7c2d12}
+.ex-btn.ex-pred-btn{background:var(--ex-pred);color:#fff;border-color:var(--ex-pred);box-shadow:0 4px 0 var(--ex-pred-d);font-weight:800}
+/* Bloc « مسار تنبؤي وامتحانات مولدة » en bas de chaque partie */
+.ex-predict{margin-top:22px;padding:16px;border-radius:var(--ex-r);border:2px solid var(--ex-pred);background:var(--ex-pred-bg);box-shadow:0 4px 0 var(--ex-pred-line)}
+.ex-predict-head h2{margin:0;font-size:1.25rem;font-weight:900;color:var(--ex-pred)}
+.ex-predict-head p{margin:6px 0 0;color:var(--ex-ink);font-size:.9rem;line-height:1.5}
+.ex-predict h3{margin:16px 0 8px;font-size:1rem;font-weight:900;color:var(--ex-pred-ink)}
+.ex-predict-fc ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ex-predict-fc li{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:var(--ex-card);border:1.5px solid var(--ex-pred-line)}
+.ex-fc-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ex-fc-t b{color:var(--ex-ink);font-weight:800}
+.ex-fc-t em{font-style:normal;font-size:.75rem;font-weight:900;padding:1px 8px;border-radius:999px;white-space:nowrap;color:#fff;background:var(--ex-pred)}
+.ex-fc-mid .ex-fc-t em{background:color-mix(in srgb,var(--ex-pred) 70%,#fff)}
+.ex-fc-low .ex-fc-t em{background:color-mix(in srgb,var(--ex-pred) 40%,#fff);color:var(--ex-pred-ink)}
+.ex-fc-bar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--ex-pred) 14%,transparent);overflow:hidden}
+.ex-fc-bar i{display:block;height:100%;border-radius:inherit;background:var(--ex-pred)}
+.ex-predict-fc small{color:var(--ex-mut);font-weight:600}
+.ex-predict-lv .ex-path{margin:0;padding:0;background:none;border:0;box-shadow:none;opacity:1;animation:none;gap:8px;text-align:start}
+.ex-predict-gen{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--ex-card);border:2px dashed var(--ex-pred)}
+.ex-predict-gen>span:nth-child(2){flex:1 1 220px;display:grid;gap:2px}
+.ex-predict-gen b{color:var(--ex-pred);font-weight:900}
+.ex-predict-gen small{color:var(--ex-mut);line-height:1.4}
+.ex-predict-gen-i{font-size:1.8rem}
 .ex-notes-tile{--c:var(--ex-pred);background:var(--ex-pred-bg)}
 .ex-notes-tile+.ex-lesson-tile{margin-top:10px}
 /* Accueil : fiches transversales */

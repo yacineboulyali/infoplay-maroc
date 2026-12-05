@@ -12,7 +12,6 @@ import { ANNALES_COACH } from './data/annales-coach.js';
 import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025, CONCOURS_2024_OCT, CONCOURS_2024_FEB, CONCOURS_2024_APR, PRIMAIRE_2024, APTITUDE_2024 } from './data/annales-concours.js';
 import { PARTS, partById } from './data/parts.js';
 import { SITUATIONS_2025, SITUATIONS_2025_A, SITUATIONS_OPEN } from './data/annales-situations.js';
-import { CONCOURS_2026_FR, CONCOURS_2026_AR } from './data/annales-2026.js';
 import { PRED_2026 } from './data/annales-pred-2026.js';
 import { CONCEPTS_FR, DEFAULT_FR } from './data/concepts-fr.js';
 import { NOTIONS_FR, CONCEPT_OF } from './data/notions-fr.js';
@@ -67,21 +66,17 @@ ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest }, i) =
   return { id: `${p}-${ANNALES_SET}-${num}-c${i}`, part: p, set: ANNALES_SET, num, type: 'qcm', exam: ex, year: +ex.slice(0, 4),
     contest, video: v || '', fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
 }));
-// Concours CRMEF du 28 novembre 2026 (data/annales-2026.js) : didactique de l'informatique (parties D et M, en
-// français) et sciences de l'éducation (parties A). Ajoutés à la suite : les identifiants existants ne bougent pas.
-// La dernière proposition (« aucune n'est juste ») reçoit un message générique quand elle n'est pas la bonne réponse.
+// Dans le parcours prédictif, la dernière proposition (« aucune n'est juste ») reçoit un message générique quand elle
+// n'est pas la bonne réponse.
 const NONE_MSG = { fr: 'Une des propositions A à D est juste : relis-les en cherchant celle qui correspond le plus précisément à la situation.',
   ar: 'أحد الاقتراحات الأربعة الأولى صحيح: أعد قراءتها وابحث عن الأدق انطباقا على الوضعية.' };
 const withNone = (w, o, a, lang) => { const out = { ...w }; o.forEach((x, i) => { if (i !== a && !out[i]) out[i] = NONE_MSG[lang]; }); return out; };
-ANNALES_Q.push(...[...CONCOURS_2026_FR, ...CONCOURS_2026_AR].map(({ p, ex, n, q, o, a, j, h, w, k }, i) => {
-  const num = (annalesNum[p] = (annalesNum[p] || 0) + 1); const lang = langOf(p);
-  return { id: `${p}-${ANNALES_SET}-${num}-n${i}`, part: p, set: ANNALES_SET, num, type: 'qcm', exam: ex, year: +ex.slice(0, 4),
-    contest: true, video: '', fixed: '', notion: n || '', q, options: o, answer: a, just: j, lang, coach: { h, w: withNone(w, o, a, lang), k } };
-}));
-// « Annales probables 2026 » (série 5, data/annales-pred-2026.js) : questions rédigées sur le modèle du concours
-// de novembre 2026, rangées entre la banque d'entraînement et les annales, avec leur couleur propre.
+// « Parcours prédictif » (série 5, data/annales-pred-2026.js) : questions rédigées à partir des axes qui reviennent
+// dans les annales 2021-2025, rangées en bas de chaque partie, après les annales, avec leur couleur propre (rouge brun).
 export const PRED_SET = 5;
 export const PRED_YEAR = 2026;
+/** Annales sur lesquelles le parcours prédictif est construit. */
+export const PRED_FROM = '2021-2025';
 const predNum = {};
 const PRED_Q = PRED_2026.map(({ p, n, c, q, o, a, j, h, w, k }, i) => {
   const num = (predNum[p] = (predNum[p] || 0) + 1); const lang = langOf(p); const ww = withNone(w, o, a, lang);
@@ -152,14 +147,14 @@ export const levelsOf = (partId) => {
   if (!levelCache.has(partId)) {
     const qs = questionsOf(partId); const ann = qs.filter(isAnnales);
     const years = [...new Set(ann.map((q) => q.year))].sort((a, b) => b - a);
-    levelCache.set(partId, [...chunk(byDifficulty(qs.filter((q) => !isAnnales(q) && !isPred(q)))), ...chunk(byDifficulty(qs.filter(isPred))),
-      ...years.flatMap((y) => chunk(byDifficulty(ann.filter((q) => q.year === y))))]);
+    levelCache.set(partId, [...chunk(byDifficulty(qs.filter((q) => !isAnnales(q) && !isPred(q)))),
+      ...years.flatMap((y) => chunk(byDifficulty(ann.filter((q) => q.year === y)))), ...chunk(byDifficulty(qs.filter(isPred)))]);
   }
   return levelCache.get(partId);
 };
-/** Indice du premier niveau « Annales probables 2026 » d'une partie (-1 s'il n'y en a pas). */
+/** Indice du premier niveau du parcours prédictif d'une partie, en bas du parcours (-1 s'il n'y en a pas). */
 export const predStart = (partId) => levelsOf(partId).findIndex((lv) => lv.length && isPred(lv[0]));
-/** Vrai si le niveau k est un niveau d'annales probables. */
+/** Vrai si le niveau k est un niveau du parcours prédictif. */
 export const isPredLevel = (partId, k) => { const q = levelsOf(partId)[k]?.[0]; return !!q && isPred(q); };
 /** Indice du premier niveau « Annales » d'une partie (-1 s'il n'y en a pas). */
 export const annalesStart = (partId) => levelsOf(partId).findIndex((lv) => lv.length && isAnnales(lv[0]));
@@ -169,13 +164,58 @@ export const levelYear = (partId, k) => { const q = levelsOf(partId)[k]?.[0]; re
 export const isYearStart = (partId, k) => levelYear(partId, k) != null && levelYear(partId, k - 1) !== levelYear(partId, k);
 /** Nom d'un niveau : « Niveau 3 » ou, pour les annales, « Annales 2025 · 2 » (rang du niveau dans son année). */
 export function levelName(partId, k, ar) {
-  if (isPredLevel(partId, k)) return `${ar ? 'حوليات مقترحة' : 'Annales probables'} ${PRED_YEAR} · ${k - predStart(partId) + 1}`;
+  if (isPredLevel(partId, k)) return `${ar ? 'مسار تنبؤي' : 'Parcours prédictif'} · ${k - predStart(partId) + 1}`;
   const y = levelYear(partId, k);
   if (y == null) return `${ar ? 'المستوى' : 'Niveau'} ${k + 1}`;
   let i = k; while (i > 0 && levelYear(partId, i - 1) === y) i--;
   return `${ar ? 'حوليات' : 'Annales'} ${y} · ${k - i + 1}`;
 }
 export const byId = (id) => QUESTIONS.find((x) => x.id === id);
+
+// ---------- Parcours prédictif : prévision par axe et examens générés ----------
+// Construit sur les annales de la partie (examens d'aptitude 2021-2025, concours 2024-2025) : chaque question est
+// rattachée à sa notion (conceptFor) ; une notion revient d'autant plus probablement qu'elle est tombée sur
+// plusieurs sessions, souvent, et récemment.
+const forecastCache = new Map();
+/** Axes les plus probables d'une partie : [{ id, title, years, n, score, level: 'high' | 'mid' | 'low' }]. */
+export const forecastOf = (partId, max = 5) => forecastFor(partId, questionsOf(partId), max);
+/** Même prévision pour une liste de questions quelconque (sous-domaine de la spécification), mise en cache sous `key`. */
+export function forecastFor(key, qs, max = 5) {
+  if (!forecastCache.has(key)) {
+    const ann = qs.filter(isAnnales); const all = new Set(ann.map((q) => q.year)); const last = all.size ? Math.max(...all) : 0;
+    const by = new Map();
+    for (const q of ann) {
+      const c = conceptFor(q); const e = by.get(c.id) || { id: c.id, lang: q.lang, years: new Set(), n: 0 };
+      e.years.add(q.year); e.n++; by.set(c.id, e);
+    }
+    const out = [...by.values()].map((e) => {
+      const ys = [...e.years].sort((a, b) => a - b); const recent = ys[ys.length - 1];
+      const score = ys.length * 2 + Math.min(e.n, 8) * 0.5 + (recent === last ? 1.5 : recent === last - 1 ? 0.8 : 0);
+      return { id: e.id, title: conceptTitle(e.id, e.lang), years: ys, n: e.n, score, cover: ys.length / (all.size || 1) };
+    }).sort((a, b) => b.score - a.score || b.n - a.n);
+    const top = out[0]?.score || 1;
+    out.forEach((e) => { e.level = e.score >= top * 0.75 ? 'high' : e.score >= top * 0.45 ? 'mid' : 'low'; });
+    forecastCache.set(key, out);
+  }
+  return forecastCache.get(key).slice(0, max);
+}
+export const GEN_SIZE = 10;
+/**
+ * Examen généré pour une partie, différent à chaque appel : questions du parcours prédictif, puis questions
+ * (annales et banque) sur les axes les plus probables, une notion après l'autre, complétées au hasard dans la partie.
+ */
+export const generatedExam = (partId, opts) => generateFrom(partId, questionsOf(partId), opts);
+/** Examen généré à partir d'une liste de questions (clé de cache de la prévision : `key`). */
+export function generateFrom(key, qs, { size = GEN_SIZE, rng = Math.random } = {}) {
+  const axes = forecastFor(key, qs, 6).map((f) => f.id);
+  const picked = new Set(); const out = [];
+  const take = (q) => { if (q && !picked.has(q.id) && out.length < size) { picked.add(q.id); out.push(q); } };
+  shuffleArr(qs.filter(isPred), rng).slice(0, Math.ceil(size * 0.4)).forEach(take);
+  const byAxis = axes.map((id) => shuffleArr(qs.filter((q) => !isPred(q) && conceptFor(q).id === id), rng));
+  for (let round = 0; out.length < size && byAxis.some((l) => l.length); round++) byAxis.forEach((l) => take(l.shift()));
+  shuffleArr(qs, rng).forEach(take);
+  return shuffleArr(out, rng);
+}
 
 // ---------- Normalisation ----------
 export const normFr = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'");
@@ -191,8 +231,7 @@ const conceptCache = new Map();
 const ownOnly = (q) => partById(q.part)?.group === 'S' || q.set === AXES_SET || q.set === PRED_SET;
 // Leur référence est le sujet lui-même : « امتحان الكفاءة المهنية 2025 · الثانوي التأهيلي · Q24 ».
 const examRef = (q) => {
-  if (q.pred) return q.lang === 'ar' ? `حوليات مقترحة ${PRED_YEAR} · على نمط مباراة 28 نونبر 2026 · ${q.ctx}` : `Annales probables ${PRED_YEAR} · sur le modèle du concours du 28/11/2026 · ${q.ctx}`;
-  if (q.contest && q.year === 2026) return `مباراة ولوج المراكز الجهوية 2026 · ${q.exam.split(' · ')[1] || ''}`;
+  if (q.pred) return q.lang === 'ar' ? `مسار تنبؤي · مبني على حوليات ${PRED_FROM} · ${q.ctx}` : `Parcours prédictif · construit sur les annales ${PRED_FROM} · ${q.ctx}`;
   if (q.axis) return `تمرين على محور: ${/^مباراة/.test(q.axis) ? q.axis : `امتحان الكفاءة المهنية ${q.axis}`}`;
   const [y, w = ''] = String(q.exam || '').split(' · ');
   const n = (w.match(/Q\d+/) || [''])[0];

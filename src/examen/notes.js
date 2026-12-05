@@ -1,18 +1,18 @@
 // Fiches « leçon rapide » (notes) : l'essentiel à savoir pour l'examen, en blocs interactifs.
 // Blocs : p (paragraphe), nums (chiffres à toucher), bar (barre segmentée proportionnelle, un segment par titre ou
 // chapitre), acc (accordéon), tabs (onglets), list, time (chronologie), trap (pièges ✗ / ✓), flash (cartes à
-// retourner), link (renvoi vers une autre fiche). Chaque fiche de partie se termine par les questions du concours
-// 2026 tombées sur la partie et un accès direct aux annales probables 2026 (couleur ambre).
+// retourner), link (renvoi vers une autre fiche). Chaque fiche de partie se termine par quelques questions du parcours
+// prédictif de la partie (construit sur les annales 2021-2025) et un accès direct à ce parcours (rouge brun).
 import { h } from '../utils/dom.js';
-import { NOTES_REF, NOTES_ANALYSE } from './data/notes-ref.js';
+import { NOTES_REF } from './data/notes-ref.js';
 import { NOTES_PARTS } from './data/notes-parts.js';
 
-export const NOTES_GLOBAL = { REF: NOTES_REF, ANALYSE: NOTES_ANALYSE };
+export const NOTES_GLOBAL = { REF: NOTES_REF };
 export const notesOf = (partId) => NOTES_PARTS[partId] || null;
 
 const T = {
-  ar: { tap: 'المس للتفاصيل', flip: 'المس لترى الجواب', wrong: 'خطأ شائع', right: 'الصحيح', from: 'من', to: 'إلى', open: 'افتح', seen: '📝 سقط في مباراة 2026', answer: 'الجواب' },
-  fr: { tap: 'Touche pour le détail', flip: 'Touche pour voir la réponse', wrong: 'Erreur fréquente', right: 'Correct', from: 'de', to: 'à', open: 'Ouvrir', seen: '📝 Tombé au concours 2026', answer: 'Réponse' },
+  ar: { tap: 'المس للتفاصيل', flip: 'المس لترى الجواب', wrong: 'خطأ شائع', right: 'الصحيح', from: 'من', to: 'إلى', open: 'افتح', seen: '🔮 مسار تنبؤي: أسئلة محتملة', answer: 'الجواب' },
+  fr: { tap: 'Touche pour le détail', flip: 'Touche pour voir la réponse', wrong: 'Erreur fréquente', right: 'Correct', from: 'de', to: 'à', open: 'Ouvrir', seen: '🔮 Parcours prédictif : questions probables', answer: 'Réponse' },
 };
 
 function nums(b, L) {
@@ -89,14 +89,14 @@ function block(b, L, base) {
   return h('section', { class: 'ex-nt-block ex-nt-b-' + b.k }, b.t ? h('h3', null, b.t) : null, body);
 }
 
-/** Questions du concours 2026 tombées sur la partie : énoncé, puis réponse à découvrir. */
+/** Questions du parcours prédictif de la partie : énoncé, puis réponse à découvrir. */
 function seenBlock(qs, L, letters) {
   if (!qs.length) return null;
   return h('section', { class: 'ex-nt-block ex-nt-seen' }, h('h3', null, L.seen),
     h('div', { class: 'ex-nt-flash' }, qs.map((q) => {
       const btn = h('button', { type: 'button', class: 'ex-nt-card', 'aria-pressed': 'false', title: L.flip, onclick: () => {
         const on = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('flip', on);
-      } }, h('span', { class: 'ex-nt-card-q' }, h('small', null, q.exam.replace(/^2026 · /, '')), ' ', q.q),
+      } }, h('span', { class: 'ex-nt-card-q' }, q.ctx ? h('small', null, q.ctx) : null, ' ', q.q),
         h('span', { class: 'ex-nt-card-a' }, `✓ ${letters[q.answer]}. ${q.options[q.answer]}`, h('small', null, q.coach?.k || '')));
       return btn;
     })));
@@ -105,7 +105,7 @@ function seenBlock(qs, L, letters) {
 /**
  * Corps d'une fiche.
  * @param note  { title, sub, lang, color, blocks }
- * @param opts  { base, seen: questions du concours 2026, letters, predHref, predLabel, lessonHref, lessonLabel }
+ * @param opts  { base, seen: questions du parcours prédictif, letters, predHref, predLabel, lessonHref, lessonLabel }
  */
 export function renderNotes(note, opts) {
   const L = T[note.lang === 'ar' ? 'ar' : 'fr'];

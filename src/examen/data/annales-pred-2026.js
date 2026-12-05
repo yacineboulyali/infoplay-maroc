@@ -1,6 +1,6 @@
-// « Annales probables 2026 » : questions rédigées sur le modèle du concours CRMEF du 28/11/2026 (didactique de
-// l'informatique et sciences de l'éducation) pour préparer l'examen d'aptitude professionnelle 2026.
-// Même format que le sujet : 5 propositions, la dernière « aucune n'est juste », énoncés courts en situation de
+// « Parcours prédictif » : questions rédigées à partir des axes qui reviennent dans les annales 2021-2025 (examens
+// d'aptitude et concours 2024-2025), pour préparer l'examen d'aptitude professionnelle de décembre 2026.
+// Format : 5 propositions, la dernière « aucune n'est juste », énoncés courts en situation de
 // classe d'informatique, mot « principalement », contextes numériques (IA générative, plateformes adaptatives,
 // robots, cybersécurité, classe inversée) et textes officiels récents (loi 59.21 de 2026, loi-cadre 51.17,
 // feuille de route 2022-2026, statut 2.24.140). Chaque question : réponse justifiée, 2 indices, feedback par
