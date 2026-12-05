@@ -942,7 +942,7 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 /* L'en-tête garde son menu entier : c'est le titre qui se raccourcit (bouton de thème ajouté). */
 @media (min-width:1024px){.ex-top .ex-tnav{flex:none;min-width:auto}.ex-top h1{flex:1 1 0}}
 /* Entre 1024 et 1279 px, le menu passe en icônes (libellé en infobulle et pour les lecteurs d'écran). */
-@media (min-width:1024px) and (max-width:1279px){.ex-top .ex-tnav-i{padding:8px 10px}.ex-top .ex-tnav-i span:not(.ex-nav-ico){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (min-width:1024px) and (max-width:1599px){.ex-top .ex-tnav-i{padding:8px 10px}.ex-top .ex-tnav-i span:not(.ex-nav-ico){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .ex-top .ex-chips{flex-shrink:0}
 /* Petit téléphone : le titre tronqué (« E… ») cède la place à l'interrupteur de thème ; il reste lu par les lecteurs d'écran. */
 @media (max-width:479px){.ex-top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.ex-top .ex-chips{margin-inline-start:auto}}
@@ -1444,3 +1444,13 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 .ex-cpt-ex{margin:0;line-height:1.6;font-size:.94rem}
 .ex-cpt-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,#ef4444 22%,var(--ex-card));font-weight:700;font-size:.8rem}
 .ex-cpt-mark{background:color-mix(in srgb,#ef4444 18%,var(--ex-card));color:inherit;border-radius:4px;padding:0 3px;font-weight:600}
+
+/* En-tête responsive : six entrées de menu. Libellés seulement à partir de 1600 px (icônes seules en dessous),
+   et le menu se réduit au lieu de pousser la page : jamais de défilement horizontal. */
+.ex-app{overflow-x:clip}
+.ex-top{max-width:100%;box-sizing:border-box}
+.ex-top .ex-tnav{min-width:0;overflow-x:auto;scrollbar-width:none}
+.ex-top .ex-tnav::-webkit-scrollbar{display:none}
+.ex-top .ex-tnav-i{flex:none}
+@media (min-width:1024px){.ex-top h1{min-width:120px}}
+@media (min-width:1600px){.ex-top .ex-tnav-i{padding:10px 14px;font-size:.95rem}}
