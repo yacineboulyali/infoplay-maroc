@@ -139,7 +139,7 @@ function navIcon(id) {
 function bottomNav(active) {
   const it = (id, label, href) => h('a', { class: 'ex-nav-i' + (active === id ? ' on' : ''), href, 'aria-current': active === id ? 'page' : null }, navIcon(id), h('small', null, label));
   return h('nav', { class: 'ex-nav', 'aria-label': 'Navigation du module' },
-    it('hub', 'Parcours', BASE), it('rev', 'Révision', BASE + '/revision'), it('blanc', 'Examen blanc', BASE + '/blanc'), it('profil', 'Profil', BASE + '/profil'));
+    it('hub', 'Parcours', BASE), it('spec', 'Test 2', BASE + '/spec'), it('rev', 'Révision', BASE + '/revision'), it('blanc', 'Examen blanc', BASE + '/blanc'), it('profil', 'Profil', BASE + '/profil'));
 }
 function ring(ratio, size = 64, stroke = 7, label = '') {
   const r = (size - stroke) / 2; const c = 2 * Math.PI * r;
@@ -1187,7 +1187,7 @@ function specHub(st) {
       }))))));
   const hist = st.state.specExam?.length ? h('div', { class: 'ex-history' }, h('h3', null, 'Tes examens blancs conformes'),
     h('ol', null, st.state.specExam.map((b) => h('li', { class: isEliminated(b.score) ? 'ko' : null }, h('b', null, `${fmtPts(b.score)}/20`), ' · ', new Date(b.at).toLocaleDateString('fr-FR'))))) : null;
-  return [topbar(st, { title: 'Test 2 · Spécification 2026', back: BASE }), h('div', { class: 'ex-body ex-spec' }, head, ...comps, hist), bottomNav('blanc')];
+  return [topbar(st, { title: 'Test 2 · Spécification 2026', back: BASE }), h('div', { class: 'ex-body ex-spec' }, head, ...comps, hist), bottomNav('spec')];
 }
 function specSubPage(st, x) {
   const c = SPEC.find((k) => k.id === x.comp); const d = domainById(x.domain); const ar = x.lang === 'ar';
@@ -1204,7 +1204,7 @@ function specSubPage(st, x) {
     ...fiches.map((f) => h('article', { class: 'ex-card ex-spec-fiche', ...langAttrs(x.lang) },
       h('h4', null, f.t), h('p', null, f.p),
       h('ul', { class: 'ex-spec-keys' }, f.keys.map((k) => h('li', null, k))),
-      h('p', { class: 'ex-src' }, '📚 ', f.src)))), bottomNav('blanc')];
+      h('p', { class: 'ex-src' }, '📚 ', f.src)))), bottomNav('spec')];
 }
 function specExamScreen(st) {
   const root = h('div', { class: 'ex-body' });
@@ -1241,7 +1241,7 @@ function specExamScreen(st) {
     },
     again: run, other: intro });
   intro();
-  return [topbar(st, { title: 'Examen blanc · spécification', back: BASE + '/spec' }), root, bottomNav('blanc')];
+  return [topbar(st, { title: 'Examen blanc · spécification', back: BASE + '/spec' }), root, bottomNav('spec')];
 }
 
 export function examenScreen(q, pid) {
