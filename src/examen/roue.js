@@ -151,7 +151,7 @@ export function pioneerSheet(p, { done, onToggle, onOther }) {
   const d = DOM[p.dom];
   const layer = h('div', { class: 'rw-layer', dir: 'rtl', lang: 'ar' });
   const backdrop = h('div', { class: 'rw-backdrop' });
-  const close = () => { sheet.style.transform = 'translateY(105%)'; backdrop.style.opacity = '0'; document.removeEventListener('keydown', onKey); setTimeout(() => layer.remove(), 260); };
+  const close = () => { sheet.style.transform = 'translateY(105%)'; backdrop.style.opacity = '0'; document.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', close); setTimeout(() => layer.remove(), 260); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   const ms = mentionsOf(p);
   const okBtn = h('button', { type: 'button', class: 'rw-btn rw-ok' + (done ? ' on' : '') }, done ? 'محفوظ ✓' : 'حفظته ✓');
@@ -175,6 +175,7 @@ export function pioneerSheet(p, { done, onToggle, onOther }) {
   layer.append(backdrop, sheet);
   backdrop.onclick = close;
   document.addEventListener('keydown', onKey);
+  window.addEventListener('hashchange', close); // changer de page ferme la feuille
   // Positions : plein écran (0), mi-hauteur (peek) ; on ferme en tirant plus bas.
   const peek = () => Math.round(sheet.offsetHeight * 0.32);
   let y = 0; let start = null;

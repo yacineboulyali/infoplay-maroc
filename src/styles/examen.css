@@ -1561,3 +1561,16 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 .rw-dg .dg-node small{font-size:10.5px;font-weight:800;direction:ltr}
 .rw-dg .dg-center{position:absolute;width:140px;height:48px;border-radius:24px;color:#fff;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0002}
 .rw-dg .dg-box{background:#fff}
+/* Pages verrouillées à l'horizontale : rien ne déborde sur le côté, même après un zoom au doigt (iOS exige html ET body).
+   clip (et non hidden) ne crée pas de conteneur de défilement : les en-têtes collants continuent de fonctionner. */
+html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+/* En-tête du site sur les petits écrans : la marque + les outils (cadran, thème, plein écran) tiennent sur une ligne. */
+@media (max-width:380px){
+  header.top .in{gap:.35rem;padding-left:.45rem;padding-right:.45rem}
+  header.top .brand{min-width:0;font-size:.98rem;gap:.35rem}
+  header.top .brand .logo{width:1.7rem;height:1.7rem}
+  header.top .top-tools{gap:.25rem;min-width:0}
+  .top-roue{width:34px;height:34px}.top-roue .rw-ico{width:28px;height:28px}
+  header.top .fs-btn{width:36px;height:36px}
+}
