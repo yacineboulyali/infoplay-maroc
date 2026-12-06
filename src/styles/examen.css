@@ -1490,50 +1490,29 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 .rw-crumb.on{border-color:#8b1e0f;color:#8b1e0f}
 .rw-crumb.done{background:var(--c);border-color:var(--c);color:#fff;cursor:pointer}
 .rw-stage{position:relative;display:grid;place-items:center;margin:4px auto}
-.rw-wheel{width:min(92vw,440px);height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;filter:drop-shadow(0 10px 18px #5a120833);overflow:visible}
-.rw-wheel.grab{cursor:grabbing}
-.rw-wheel.rw-branch{width:min(90vw,420px)}
-.rw-seg{stroke:none}
-.rw-sep{stroke:#fff;stroke-width:1.2;stroke-opacity:.85}
-.rw-lab{fill:#fff;font-weight:900;font-family:inherit;paint-order:stroke;stroke:#0003;stroke-width:1.2px}
-.rw-mark{fill:#fff;font-weight:900}
-.rw-glow{fill:#fff;fill-opacity:0;stroke:#facc15;stroke-width:3;stroke-linejoin:round;animation:rwGlow 1s ease-in-out infinite alternate;pointer-events:all;cursor:pointer}
-@keyframes rwGlow{from{fill-opacity:.08;stroke-opacity:.6}to{fill-opacity:.3;stroke-opacity:1}}
-.rw-rim-c{fill:none;stroke:#5a1208;stroke-width:9}
-.rw-bulb{fill:#fde68a;animation:rwBulb .9s steps(1) infinite}
-.rw-bulb.b2{animation-delay:.45s}
-.rw-wheel.spinning .rw-bulb{animation-duration:.22s}
-@keyframes rwBulb{0%{fill:#fde68a;filter:drop-shadow(0 0 2px #facc15)}50%{fill:#7c2d12;filter:none}}
-.rw-pegs circle{fill:#fff;stroke:#5a1208;stroke-width:.8}
-.rw-ptr path{fill:#facc15;stroke:#5a1208;stroke-width:2;stroke-linejoin:round}
-.rw-ptr{transform-origin:0 -116px}
-.rw-ptr.flap{animation:rwFlap .12s ease-out}
-@keyframes rwFlap{0%{transform:rotate(0)}40%{transform:rotate(-16deg)}100%{transform:rotate(0)}}
-.rw-hub{cursor:pointer;outline:none}
-.rw-hub circle{fill:#fff;stroke:#5a1208;stroke-width:4;transition:r .15s}
-.rw-hub text{fill:#8b1e0f;font-weight:900;font-family:inherit}
-.rw-hub:hover circle,.rw-hub:focus-visible circle{fill:#fff7d6}
-.rw-wheel:not(.spinning) .rw-hub circle{animation:rwPulse 1.6s ease-in-out infinite}
-@keyframes rwPulse{50%{stroke:#facc15;stroke-width:5.5}}
-.rw-in .rw-wheel{animation:rwIn .55s cubic-bezier(.2,.9,.3,1.2)}
-.rw-branch-in .rw-wheel{animation:rwBranch .7s cubic-bezier(.2,.9,.3,1.15)}
-@keyframes rwIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-@keyframes rwBranch{from{transform:scale(.25) rotate(-200deg);opacity:0}to{transform:none;opacity:1}}
-.rw-hint{min-height:1.4em;margin:6px 0;color:#7a5a50;font-weight:700}
-.rw-result{min-height:86px;display:grid;place-items:center}
-.rw-pick{display:flex;flex-direction:column;align-items:center;gap:2px;border:3px solid var(--c);background:#fff;border-radius:18px;padding:10px 22px;font:inherit;color:#2a1a14;box-shadow:0 6px 16px #5a120822;animation:rwPop .45s cubic-bezier(.2,.9,.3,1.4)}
-.rw-pick small{color:#7a5a50;font-weight:700}
-.rw-pick b{font-size:1.3rem;color:var(--c)}
-.rw-pick-p{cursor:pointer;position:relative}
-.rw-pick-p:hover{transform:translateY(-2px)}
-.rw-tap{position:absolute;left:-10px;bottom:-10px;font-size:1.5rem;animation:rwTap 1s ease-in-out infinite}
-@keyframes rwTap{50%{transform:translate(-4px,-6px)}}
-@keyframes rwPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.rw-fade{animation:rwFade .25s ease-out}
+@keyframes rwFade{from{opacity:0}to{opacity:1}}
+.rw-dialwrap{position:relative;width:min(92vw,430px);aspect-ratio:1;margin:0 auto}
+.rw-dial{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;outline:none}
+.rw-dial.grab{cursor:grabbing}
+.rw-dial:focus-visible .rw-bezel{stroke:#d97706;stroke-width:4}
+.rw-bezel{fill:#3b0d06;stroke:#5a1208;stroke-width:2}
+.rw-dialbg{fill:#fffdf8}
+.rw-hubbg{fill:#fff;stroke:#eadbd3;stroke-width:1.5}
+.rw-tk{stroke:#b9a59c;stroke-width:.8;stroke-linecap:round}
+.rw-tk5{stroke:#5a1208;stroke-width:1.8}
+.rw-marker{fill:#8b1e0f;stroke:#fffdf8;stroke-width:1.5;stroke-linejoin:round;pointer-events:none}
+.rw-chip{cursor:pointer}
+.rw-chip rect{stroke:#fff;stroke-width:1.2}
+.rw-chip text{fill:#fff;font-weight:800;font-family:inherit;pointer-events:none}
+.rw-chip.on rect{stroke:#3b0d06;stroke-width:2.4}
+.rw-center{position:absolute;inset:31%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;pointer-events:none;line-height:1.25}
+.rw-center small{color:#8a6e64;font-size:.72rem;font-weight:700}
+.rw-center b{font-size:clamp(.8rem,3.5vw,1.05rem);font-weight:900}
+.rw-center span{color:#6b4f46;font-size:.7rem}
+.rw-open{pointer-events:auto;margin-top:5px;border:none;border-radius:12px;padding:5px 12px;font:inherit;font-size:.8rem;font-weight:800;color:#fff;cursor:pointer}
+.rw-hint{min-height:1.4em;margin:8px 0;color:#7a5a50;font-weight:700}
 .rw-btn{border:none;border-radius:14px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer;background:#f3e3dd;color:#5a1208}
-.rw-go{margin-top:6px;background:var(--c);color:#fff}
-.rw-confetti{position:absolute;top:8%;left:50%;width:0;height:0;pointer-events:none;z-index:2}
-.rw-confetti i{position:absolute;width:8px;height:12px;border-radius:2px;animation:rwConf var(--d) cubic-bezier(.15,.7,.4,1) forwards}
-@keyframes rwConf{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 /* feuille glissante */
 .rw-layer{position:fixed;inset:0;z-index:60}
 .rw-backdrop{position:absolute;inset:0;background:#1a0a0699;opacity:0;transition:opacity .25s}
@@ -1560,16 +1539,13 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 /* tuile ronde de l'accueil et icône d'en-tête */
 .ex-roue-li{display:grid;place-items:center;grid-column:1/-1;padding:10px 0 4px}
 .ex-roue-card{position:relative;display:grid;place-items:center;width:min(100%,240px);aspect-ratio:1;border-radius:50%;text-decoration:none;color:#fff;box-shadow:0 10px 24px #5a120833;transition:transform .2s}
-.ex-roue-card:hover{transform:scale(1.04)}
-.rw-tile-wheel{position:absolute;inset:0;width:100%;height:100%;animation:rwTurn 24s linear infinite}
-.ex-roue-card:hover .rw-tile-wheel{animation-duration:3s}
-@keyframes rwTurn{to{transform:rotate(360deg)}}
+.ex-roue-card:hover{box-shadow:0 12px 28px #5a120855}
+.rw-tile-wheel{position:absolute;inset:0;width:100%;height:100%}
 .ex-roue-txt{position:relative;display:grid;place-items:center;width:58%;aspect-ratio:1;border-radius:50%;background:#8b1e0f;border:4px solid #fff;text-align:center;padding:6px}
 .ex-roue-txt b{font-size:1.1rem;line-height:1.2}.ex-roue-txt small{font-size:.72rem;opacity:.9;line-height:1.3}
 .ex-roue-btn,.top-roue{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;flex:none;text-decoration:none}
-.rw-ico{width:32px;height:32px;transition:transform .5s}
-.ex-roue-btn:hover .rw-ico,.top-roue:hover .rw-ico{transform:rotate(200deg)}
-@media (prefers-reduced-motion:reduce){.rw-tile-wheel,.rw-bulb,.rw-glow,.rw-tap,.rw-hub circle{animation:none!important}}
+.rw-ico{width:32px;height:32px}
+@media (prefers-reduced-motion:reduce){.rw-fade{animation:none!important}}
 
 /* schémas des pionniers (rouad-diagram.js), dans la feuille de la roue */
 .rw-dg .dg{margin:6px 0 10px}
