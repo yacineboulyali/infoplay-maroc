@@ -23,6 +23,7 @@ import { PRO, PRO_ACTIVITIES, LEVELS, getLevel, collegeModule, levelActivities, 
 import { PRO_POINTS } from './data/pro/index.js';
 import { proHub, reviewScreen, defiScreen } from './pro/screens.js';
 import { proScope, MASTERY } from './pro/engine.js';
+import { pythonScreen } from './python/track.js';
 
 const store = createStore(localAdapter(), isActivityId);
 const app = document.getElementById('app');
@@ -325,6 +326,16 @@ function homeScreen() {
               h('a', { class: 'btn primary mode-go', href: 'immersive.html' }, 'Ouvrir le parcours →')
             ),
             )),
+          h('hr', { class: 'track-sep' }),
+          h('section', { class: 'track-group track-python', 'aria-labelledby': 'grp-python-h' },
+            h('header', { class: 'track-head' }, moduleIcon('python', '🐍', 'track-ico'),
+              h('div', null, h('h3', { id: 'grp-python-h' }, 'Programmation · Python'), h('p', null, 'Un parcours progressif, des variables au mini-projet.'))),
+            h('section', { class: 'mode-card mode-pro mode-python', 'aria-labelledby': 'mode-python-h' },
+              h('span', { class: 'mode-badge' }, 'Nouveau · 9 missions'),
+              moduleIcon('python', '🐍', 'mode-ico'),
+              h('h3', { id: 'mode-python-h' }, 'Apprendre Python'),
+              h('p', null, 'Variables, types, conditions, boucles, listes et fonctions. Exercices avec indices, traduction et retour immédiat.'),
+              h('a', { class: 'btn primary mode-go', href: '#/python' }, 'Commencer Python →'))),
           h('hr', { class: 'track-sep' }),
           h('section', { class: 'track-group track-ofppt', 'aria-labelledby': 'grp-ofppt-h' },
             h('header', { class: 'track-head' },
@@ -1113,6 +1124,8 @@ function render() {
       view = prof ? progressScreen() : homeScreen();
     } else if (q[0] === 'egtsi106') {
       view = egtsiScreen(q, prof?.id);
+    } else if (q[0] === 'python') {
+      view = prof ? pythonScreen() : homeScreen();
     } else if (q[0] === 'college' && getLevel(q[1])) {
       view = prof ? levelScreen(+q[1]) : homeScreen();
     } else if (q[0] === 'pro') {
