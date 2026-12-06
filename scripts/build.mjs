@@ -9,7 +9,7 @@ rmSync(dist, { recursive: true, force: true }); mkdirSync(dist, { recursive: tru
 const ofpptLogo = ['svg', 'png', 'webp'].map((x) => `images/ofppt-logo.${x}`).find((f) => existsSync(join(root, 'public', f))) || '';
 await build({ entryPoints: [join(root, 'src/app.js')], bundle: true, minify: true, format: 'iife', target: 'chrome100', outfile: join(dist, 'app.js'), legalComments: 'none', charset: 'utf8', define: { __OFPPT_LOGO__: JSON.stringify(ofpptLogo) } });
 // Feuille principale + thème v2 (le thème surcharge main.css, il doit donc venir après).
-let css = ['main.css', 'theme.css', 'pro.css', 'clean.css', 'home.css', 'examen.css'].map((f) => readFileSync(join(root, 'src/styles', f), 'utf8')).join('\n');
+let css = ['main.css', 'theme.css', 'pro.css', 'clean.css', 'home.css', 'examen.css', 'python.css'].map((f) => readFileSync(join(root, 'src/styles', f), 'utf8')).join('\n');
 // Mode sombre : règles écrites pour html[data-theme=dark], recopiées pour le mode automatique (réglage du système).
 let dark = readFileSync(join(root, 'src/styles/dark.css'), 'utf8');
 // Survols : en mode sombre, un fond de survol clair (blanc, gris très pâle…) devient un gris moyen,
