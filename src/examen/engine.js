@@ -12,6 +12,7 @@ import { ANNALES_COACH } from './data/annales-coach.js';
 import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025, CONCOURS_2024_OCT, CONCOURS_2024_FEB, CONCOURS_2024_APR, PRIMAIRE_2024, APTITUDE_2024 } from './data/annales-concours.js';
 import { PARTS, partById } from './data/parts.js';
 import { SITUATIONS_2025, SITUATIONS_2025_A, SITUATIONS_OPEN } from './data/annales-situations.js';
+import { annalsSituation } from './data/question-situations.js';
 import { PRED_2026 } from './data/annales-pred-2026.js';
 import { CONCEPTS_FR, DEFAULT_FR } from './data/concepts-fr.js';
 import { NOTIONS_FR, CONCEPT_OF } from './data/notions-fr.js';
@@ -59,12 +60,12 @@ const EDU = [
   ...[...CONCOURS_2024_OCT, ...CONCOURS_2024_FEB, ...CONCOURS_2024_APR, ...PRIMAIRE_2024].map((x) => ({ ...x, contest: true })),
   ...APTITUDE_2024.map((x) => ({ ...x, contest: false })),
   // 2e test « دراسة وضعية أو وضعيات مهنية » (qualifiant) : 2025 Q1-Q60, puis 2022-2024 (data/annales-situations.js).
-  ...[...SITUATIONS_2025, ...SITUATIONS_2025_A, ...SITUATIONS_OPEN].map((x) => ({ ...x, contest: false })),
+  ...[...SITUATIONS_2025, ...SITUATIONS_2025_A, ...SITUATIONS_OPEN].map((x) => ({ ...x, contest: false, situation: annalsSituation(+x.ex.slice(0, 4)) })),
 ].map((x) => ({ ...x, p: axisPart(x.p, x.q) }));
-ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest }, i) => {
+ANNALES_Q.push(...EDU.map(({ p, ex, v, q, o, a, j, h, w, k, fix, contest, situation }, i) => {
   const num = (annalesNum[p] = (annalesNum[p] || 0) + 1);
   return { id: `${p}-${ANNALES_SET}-${num}-c${i}`, part: p, set: ANNALES_SET, num, type: 'qcm', exam: ex, year: +ex.slice(0, 4),
-    contest, video: v || '', fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
+    contest, situation, video: v || '', fixed: fix || '', q, options: o, answer: a, just: j, lang: 'ar', coach: { h, w, k } };
 }));
 // Dans le parcours prédictif, la dernière proposition (« aucune n'est juste ») reçoit un message générique quand elle
 // n'est pas la bonne réponse.
