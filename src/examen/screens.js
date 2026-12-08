@@ -29,6 +29,8 @@ import {
   EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, T2_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
 import { SITUATIONS_INFO, situationById } from './data/situations-info.js';
+import { questionSituation } from './data/question-situations.js';
+import { PROJECT_CONTEXT, PROJECT_QUESTIONS } from './data/project-quick.js';
 import { SPEC, SPEC_SOURCE, SPEC_PLAN, SPEC_SIZE, subById, domainById, specOf, specQuestions, specExamSet, specCoverage, ficheOf, conceptsOf } from './spec.js';
 import { conceptTitle } from './data/concept-titles.js';
 import { LESSON_EXAMPLES } from './data/lesson-examples.js';
@@ -280,7 +282,12 @@ function partPage(st, p) {
       h('section', { class: 'ex-phead' }, h('span', { class: 'ex-phead-ico', 'aria-hidden': 'true' }, examIcon(`part-${p.id}`, p.icon, { size: 36 })), h('div', null, h('h2', null, p.title), h('p', null, p.weight, trLine(p.weight, p.lang))),
         h('div', { class: 'ex-phead-stats' }, trBtn(p.lang), h('span', null, `${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`), bandChip(st, p.id, true)),
         progBar(pr.ratio, ar ? 'التقدم' : 'Progression de la partie')),
-      notesTile, lesson,
+      notesTile,
+      p.id === 'S2' ? h('a', { class: 'ex-lesson-tile', href: BASE + '/p/S2/quick' },
+        h('span', { class: 'ex-lt-ico', 'aria-hidden': 'true' }, '📝'),
+        h('span', null, h('b', null, 'أسئلة سريعة · نموذج مشروع المؤسسة المندمج'), h('small', null, PROJECT_QUESTIONS.length + ' أسئلة مع التصحيح')),
+        h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '‹')) : null,
+      lesson,
       !pr.lesson ? h('p', { class: 'ex-tip' }, p.lang === 'ar' ? '💡 ابدأ بالدرس: يهيئك للأسئلة.' : '💡 Commence par la leçon : elle prépare aux questions.') : null),
     h('div', { class: 'ex-main' }, path, predictBlock({ lang: p.lang, forecast: forecastOf(p.id), levels: predLv, predCount: lv.flat().filter(isPred).length, genHref: `${BASE}/p/${p.id}/gen` }))), bottomNav('hub')];
 }
@@ -319,8 +326,60 @@ function notesPage(st, p) {
   return [topbar(st, { title: ar ? 'الدرس السريع' : 'Leçon rapide', back: `${BASE}/p/${p.id}` }),
     h('div', { class: 'ex-body', ...langAttrs(p.lang) }, renderNotes(note, { base: BASE, seen, letters: letters(p.lang),
       predHref: k0 >= 0 ? `${BASE}/p/${p.id}/n/${k0}` : null, predLabel: ar ? 'مسار تنبؤي' : 'Parcours prédictif',
-      lessonHref: `${BASE}/p/${p.id}/lecon`, lessonLabel: ar ? 'الدرس المختصر (بطاقات متحركة)' : 'Leçon animée' })), bottomNav('hub')];
+      lessonHref: `${BASE}/p/${p.id}/lecon`, lessonLabel: ar ? 'الدرس المختصر (بطاقات متحركة)' : 'Leçon animée' }),
+      p.id === 'S2' ? projectQuickQuestions() : null), bottomNav('hub')];
 }
+function projectQuickQuestions() {
+  const root = h('section', { class: 'ex-card ex-lcard', ...langAttrs('ar'), 'aria-label': 'أسئلة سريعة حول نموذج مشروع المؤسسة' });
+  const body = h('div', { class: 'ex-sit-blocks' });
+  let index = 0;
+  let score = 0;
+
+  function renderQuestion() {
+    const question = PROJECT_QUESTIONS[index];
+    const heading = h('h3', { tabindex: '-1' }, (index + 1) + '/' + PROJECT_QUESTIONS.length + ' · ' + question.prompt);
+    const feedback = h('p', { role: 'status' });
+    const next = h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: true, onclick: () => {
+      index++;
+      if (index < PROJECT_QUESTIONS.length) { renderQuestion(); return; }
+      const result = h('h3', { tabindex: '-1' }, 'النتيجة: ' + score + '/' + PROJECT_QUESTIONS.length);
+      body.replaceChildren(result, h('button', { type: 'button', class: 'ex-btn', onclick: reset }, 'أعد التمرين'));
+      result.focus();
+    } }, index + 1 < PROJECT_QUESTIONS.length ? 'السؤال التالي' : 'عرض النتيجة');
+    const options = h('div', { class: 'ex-opts' }, question.options.map((option, choice) =>
+      h('button', { type: 'button', class: 'ex-opt', onclick: () => {
+        const correct = choice === question.answer;
+        if (correct) score++;
+        [...options.children].forEach((button, i) => {
+          button.disabled = true;
+          if (i === question.answer) button.classList.add('ok');
+          else if (i === choice) button.classList.add('ko');
+        });
+        feedback.className = 'ex-sit-fb ' + (correct ? 'ok' : 'ko');
+        feedback.textContent = (correct ? 'إجابة صحيحة. ' : 'الجواب الصحيح: ' + question.options[question.answer] + '. ') + question.explanation;
+        next.disabled = false;
+        next.focus({ preventScroll: true });
+      } }, h('span', { class: 'ex-letter' }, letters('ar')[choice]), h('span', null, option))));
+    body.replaceChildren(heading, options, feedback, next);
+    heading.focus();
+  }
+
+  function reset() {
+    index = 0;
+    score = 0;
+    body.replaceChildren(h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: renderQuestion }, 'انتقل إلى الأسئلة'));
+    body.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  root.append(
+    h('h2', null, 'أسئلة سريعة · نموذج مشروع المؤسسة المندمج'),
+    h('section', { class: 'ex-sit-block' }, h('h3', null, 'الوضعية المهنية'), h('p', null, PROJECT_CONTEXT),
+      h('small', null, 'المصدر: رهان إصلاح المدرسة المغربية، ص. 332–347')),
+    body);
+  reset();
+  return root;
+}
+
 function globalNotesPage(st, note) {
   return [topbar(st, { title: note.lang === 'ar' ? 'نوطات المراجعة' : 'Fiches', back: BASE }),
     h('div', { class: 'ex-body', ...langAttrs(note.lang) }, renderNotes(note, { base: BASE })), bottomNav('hub')];
@@ -385,6 +444,28 @@ function playerTop(closeHref, ratio, extra) {
 
 // Énoncé long (situation professionnelle, cas de classe) : taille plus calme pour qu'il ne mange pas l'écran du téléphone.
 const qClass = (q) => 'ex-q' + (q.q.length > 140 ? ' ex-q-long' : '');
+
+// La situation reste consultable pendant la réponse.
+function readSituation(context, controls, heading, onRead) {
+  controls.forEach((el) => el?.setAttribute('data-awaiting-situation', ''));
+  const start = h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => {
+    controls.forEach((el) => el?.removeAttribute('data-awaiting-situation'));
+    onRead?.();
+    start.remove();
+    heading?.focus();
+  } }, 'انتقل إلى الأسئلة');
+  context.append(start);
+  return context;
+}
+
+function questionContext(q, seen, controls, heading) {
+  const sit = questionSituation(q);
+  if (!sit) return null;
+  const context = h('section', { class: 'ex-sit-block', ...langAttrs('ar') },
+    h('h3', null, `الوضعية المهنية · ${sit.title}`), sit.paragraphs.map((p) => h('p', null, p)));
+  if (seen.has(sit)) return context;
+  return readSituation(context, controls, heading, () => seen.add(sit));
+}
 
 // ---------- Types de questions des annales : QCM, vrai/faux, phrase à trous ----------
 const GAP = '____';
@@ -494,6 +575,7 @@ function quizPlayer(st, { mode, part, k, sub }) {
   const order = () => (mode === 'level' ? st.levelOrder(part.id, k, levelsOf(part.id)[k]) : shuffleArr(list)).map((q) => shuffled(q));
   list = order();
   const R = { idx: 0, firstTry: 0, hints: 0, mistakes: 0 };
+  const seenSituations = new Set();
   const root = h('div', { class: 'ex-player' + (mode === 'review' ? ' review' : '') });
 
   const render = () => {
@@ -632,15 +714,16 @@ function quizPlayer(st, { mode, part, k, sub }) {
       });
     };
     checkBtn.addEventListener('click', check);
+    const heading = h('h2', { class: qClass(q), tabindex: '-1' }, ...questionText(q, gap), qPill(q.q, q.options, q.lang, (i) => optMark(q, i), q.type === 'vf'));
+    const hintRow = h('div', { class: 'ex-hint-row' }, hintBtn, examChip(q));
+    const hint = typeHint(q);
+    const context = questionContext(q, seenSituations, [heading, opts, hint, hintRow, foot], heading);
 
     root.replaceChildren(
       playerTop(closeHref, R.idx / list.length, mode === 'review' ? h('span', { class: 'ex-ptop-r' }, h('span', { class: 'ex-chip' }, '♻️')) : null),
       h('article', { class: 'ex-card ex-qcard' + (q.pred ? ' ex-qcard-pred' : ''), ...langAttrs(q.lang) },
         h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${R.idx + 1}/${list.length}`), trBtn(q.lang)),
-        typeHint(q),
-        h('h2', { class: qClass(q), tabindex: '-1' }, ...questionText(q, gap), qPill(q.q, q.options, q.lang, (i) => optMark(q, i), q.type === 'vf')),
-        opts,
-        h('div', { class: 'ex-hint-row' }, hintBtn, examChip(q))),
+        context, hint, heading, opts, hintRow),
       foot);
     root.querySelector('.ex-q')?.focus({ preventScroll: true });
   };
@@ -710,6 +793,7 @@ function testHead(t) {
 function qcmExam(st, root, o) {
   const cfg = o;
   const set = cfg.set.map((q) => shuffled(q)); const ans = new Array(set.length).fill(null); let i = 0;
+  const seenSituations = new Set();
   const timer = countdown(cfg.minutes * 60, () => finish());
   window.scrollTo(0, 0);
   const show = () => {
@@ -724,13 +808,16 @@ function qcmExam(st, root, o) {
     const opts = h('div', { class: 'ex-opts' }, q.options.map((o, k) => h('button', { type: 'button', class: 'ex-opt' + (ans[i] === k ? ' sel' : ''), onclick: () => {
       ans[i] = k; [...opts.children].forEach((c, j) => c.classList.toggle('sel', j === k)); nextBtn.disabled = false;
     } }, h('span', { class: 'ex-letter' }, letters(q.lang)[k]), h('span', null, o, trOpt(o, q.lang)))));
+    const heading = h('h2', { class: qClass(q), tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang));
+    const note = examNote(q);
+    const context = questionContext(q, seenSituations, [heading, opts, note, nextBtn], heading);
     const pts = o.showPts ? ` · ${fmtPts(cfg.weight(i))} pt` : '';
     root.replaceChildren(h('div', { class: 'ex-player', style: `--c:${p.color}` },
       h('div', { class: 'ex-ptop' }, h('a', { class: 'ex-x', href: o.closeHref, 'aria-label': 'Abandonner', onclick: () => timer.stop() }, '✕'),
         h('span', { class: 'ex-prog big' }, h('i', { style: `--w:${(i / set.length) * 100}%` })), textSizeMini(), timer.clock),
       h('article', { class: 'ex-card ex-qcard', ...langAttrs(q.lang) },
         h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${i + 1}/${set.length}${pts}`), trBtn(q.lang)),
-        h('h2', { class: qClass(q), tabindex: '-1' }, q.q, qPill(q.q, q.options, q.lang)), opts, examNote(q)),
+        context, heading, opts, note),
       h('footer', { class: 'ex-foot ex-foot-2' }, prevBtn, nextBtn)));
   };
   const finish = () => {
@@ -858,7 +945,7 @@ function situationPlayer(st, sit, { exam = false, onDone = null, onBack = null }
   function qBlock(i) {
     const q = sit.questions[i]; const a = A[i]; const show = revealed(i);
     const head = h('header', { class: 'ex-sit-qh' }, h('span', { class: 'ex-sit-qn' }, `السؤال ${i + 1}`), h('span', { class: 'ex-sit-pts' }, show ? `${fmtPts(qPts(q, a))} / ${fmtPts(q.pts)} ن` : `${fmtPts(q.pts)} ن`));
-    const body = [h('p', { class: 'ex-sit-q' }, q.q)];
+    const body = [h('p', { class: 'ex-sit-q', tabindex: '-1' }, q.q)];
     const actions = [];
     if (q.type === 'qcm') {
       const opts = h('div', { class: 'ex-opts ex-sit-opts' }, q.o.map((o, k) => {
@@ -938,13 +1025,15 @@ function situationPlayer(st, sit, { exam = false, onDone = null, onBack = null }
   else if (exam && draft.handed) handInBar();
   else if (A.every((a) => a.done)) finishBar();
   function handInBar() { foot.append(h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: finish }, 'تسجيل نقطتي النهائية')); }
+  const intro = exam ? 'اقرأ الوضعية كاملة وحدد السياق والفاعلين والمشكل قبل الإجابة. التصحيح بعد التسليم.' : 'حرّر جوابك، ثم قارنه بعناصر الإجابة وقوّمه بالشبكة قبل الانتقال إلى السؤال الموالي.';
+  const tip = h('p', { class: 'ex-muted ex-sit-tip' }, intro);
+  const context = readSituation(situationContext(sit), [qWrap, foot, tip], qWrap.querySelector('.ex-sit-q'));
   updateTotal();
   root.append(
     h('header', { class: 'ex-sit-top', style: `--c:${sit.color}` },
       h('div', null, h('small', null, exam ? 'الاختبار الأول · دراسة وضعية مهنية · 3 ساعات' : `${sit.theme} · ${sit.level}`), h('h2', { tabindex: '-1' }, sit.title)),
       scoreBox),
-    situationContext(sit),
-    exam ? h('p', { class: 'ex-muted ex-sit-tip' }, 'اقرأ الوضعية كاملة، وحدد السياق والفاعلين والمشكل قبل الأسئلة. أجب عن كل الأسئلة: التصحيح بعد التسليم.') : h('p', { class: 'ex-muted ex-sit-tip' }, 'أسئلة متدرجة: حرر جوابك، ثم قارنه بعناصر الإجابة وقوّمه بالشبكة قبل الانتقال إلى السؤال الموالي.'),
+    context, tip,
     qWrap, foot);
   return root;
 }
@@ -1327,6 +1416,8 @@ export function examenScreen(q, pid) {
   const p = sub[0] === 'p' ? partById(sub[1]) : null;
   if (p && sub[2] === 'lecon') view = lessonPlayer(st, p);
   else if (p && sub[2] === 'notes') view = notesPage(st, p);
+  else if (p?.id === 'S2' && sub[2] === 'quick') view = [topbar(st, { title: 'أسئلة سريعة', back: BASE + '/p/S2' }),
+    h('div', { class: 'ex-body' }, projectQuickQuestions()), bottomNav('hub')];
   else if (sub[0] === 'notes' && NOTES_GLOBAL[sub[1]]) view = globalNotesPage(st, NOTES_GLOBAL[sub[1]]);
   else if (p && sub[2] === 'n' && /^\d+$/.test(sub[3] || '')) view = quizPlayer(st, { mode: 'level', part: p, k: +sub[3] });
   else if (p && sub[2] === 'gen') view = quizPlayer(st, { mode: 'gen', part: p });

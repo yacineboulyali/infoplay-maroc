@@ -1378,6 +1378,9 @@ body.ex-tr-on :is(.ex-phead,.ex-hero,.ex-pos-hero,.ex-cta,.ex-primary) .ex-tr{co
 .ex-sit-score>span{display:grid;text-align:center}
 .ex-sit-score b{font-size:1.3rem}
 .ex-sit-top .ex-clock{background:rgba(255,255,255,.18);color:#fff}
+[data-awaiting-situation]{display:none!important}
+.ex-sit-block p+p{margin-block-start:.65em}
+.ex-sit-ctx > button,.ex-sit-block > button{margin-block-start:12px}
 .ex-sit-blocks{display:grid;gap:10px}
 .ex-sit-block{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ex-pri) 5%,transparent);border:1px solid var(--ex-line)}
 .ex-sit-block h3{margin:0 0 4px;font-size:1rem}
