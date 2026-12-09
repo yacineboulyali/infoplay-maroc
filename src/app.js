@@ -24,7 +24,6 @@ import { PRO_POINTS } from './data/pro/index.js';
 import { proHub, reviewScreen, defiScreen } from './pro/screens.js';
 import { proScope, MASTERY } from './pro/engine.js';
 import { pythonScreen } from './python/track.js';
-import { researchScreen } from './research/methods-screen.js';
 
 const store = createStore(localAdapter(), isActivityId);
 const app = document.getElementById('app');
@@ -42,7 +41,7 @@ const colScope = (L) => ({ activities: levelActivities(L), groups: L.modules.fil
 let currentTrack = null;
 function trackOf(hash) {
   const q = hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/').filter(Boolean);
-  if (!q.length || ['profils', 'accueil', 'research', 'recherche'].includes(q[0])) return null;
+  if (!q.length || ['profils', 'accueil'].includes(q[0])) return null;
   if (q[0] === 'pro' || (q[0] === 'm' && isPro(q[1]))) return 'pro';
   if (q[0] === 'egtsi106') return 'egtsi';
   if (q[0] === 'college' && getLevel(q[1])) return 'col' + q[1];
@@ -357,14 +356,7 @@ function homeScreen() {
               h('p', null, '3 séances : numérique, appareils et réseaux, Windows.'),
               h('a', { class: 'btn primary mode-go', href: '#/egtsi106' }, 'Ouvrir le parcours →')
             )
-            )),
-          h('hr', { class: 'track-sep' }),
-          h('section', { class: 'track-group', 'aria-labelledby': 'mode-research-h' },
-            h('div', { class: 'mode-card mode-pro' },
-              moduleIcon('groupe-lycee', '🎓', 'mode-ico'),
-              h('h3', { id: 'mode-research-h' }, 'Recherche scientifique · Informatique et IA'),
-              h('p', null, '8 leçons et 24 exercices, de la première question au projet doctoral.'),
-              h('a', { class: 'btn primary mode-go', href: '#/recherche' }, 'Ouvrir le parcours →')))
+            ))
         )
       ),
       h('aside', { class: 'lp-notice lp-glass' },
@@ -1132,8 +1124,6 @@ function render() {
       view = prof ? progressScreen() : homeScreen();
     } else if (q[0] === 'egtsi106') {
       view = egtsiScreen(q, prof?.id);
-    } else if (q[0] === 'research' || q[0] === 'recherche') {
-      view = researchScreen(q[1], crumbs);
     } else if (q[0] === 'python') {
       view = prof ? pythonScreen() : homeScreen();
     } else if (q[0] === 'college' && getLevel(q[1])) {
