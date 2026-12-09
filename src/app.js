@@ -24,6 +24,7 @@ import { PRO_POINTS } from './data/pro/index.js';
 import { proHub, reviewScreen, defiScreen } from './pro/screens.js';
 import { proScope, MASTERY } from './pro/engine.js';
 import { pythonScreen } from './python/track.js';
+import { researchScreen } from './research/screen.js';
 
 const store = createStore(localAdapter(), isActivityId);
 const app = document.getElementById('app');
@@ -41,7 +42,7 @@ const colScope = (L) => ({ activities: levelActivities(L), groups: L.modules.fil
 let currentTrack = null;
 function trackOf(hash) {
   const q = hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/').filter(Boolean);
-  if (!q.length || q[0] === 'profils' || q[0] === 'accueil') return null;
+  if (!q.length || ['profils', 'accueil', 'research', 'recherche'].includes(q[0])) return null;
   if (q[0] === 'pro' || (q[0] === 'm' && isPro(q[1]))) return 'pro';
   if (q[0] === 'egtsi106') return 'egtsi';
   if (q[0] === 'college' && getLevel(q[1])) return 'col' + q[1];
@@ -1124,6 +1125,8 @@ function render() {
       view = prof ? progressScreen() : homeScreen();
     } else if (q[0] === 'egtsi106') {
       view = egtsiScreen(q, prof?.id);
+    } else if (q[0] === 'research' || q[0] === 'recherche') {
+      view = researchScreen();
     } else if (q[0] === 'python') {
       view = prof ? pythonScreen() : homeScreen();
     } else if (q[0] === 'college' && getLevel(q[1])) {
