@@ -357,7 +357,14 @@ function homeScreen() {
               h('p', null, '3 séances : numérique, appareils et réseaux, Windows.'),
               h('a', { class: 'btn primary mode-go', href: '#/egtsi106' }, 'Ouvrir le parcours →')
             )
-            ))
+            )),
+          h('hr', { class: 'track-sep' }),
+          h('section', { class: 'track-group', 'aria-labelledby': 'mode-research-h' },
+            h('div', { class: 'mode-card mode-pro' },
+              moduleIcon('groupe-lycee', '🎓', 'mode-ico'),
+              h('h3', { id: 'mode-research-h' }, 'Research'),
+              h('p', null, 'Doctorat en informatique et IA · Méthodologie et Python pour la recherche.'),
+              h('a', { class: 'btn primary mode-go', href: '#/research' }, 'Ouvrir Research →')))
         )
       ),
       h('aside', { class: 'lp-notice lp-glass' },
