@@ -479,33 +479,3 @@ table.t{border-collapse:collapse;width:100%}table.t th,table.t td{padding:.5rem 
 .generated-item-art{display:inline-block;flex:0 0 auto;width:3.25rem;height:3.25rem;border-radius:.5rem;background-color:#e5f5fa;background-repeat:no-repeat;background-size:300% 200%;vertical-align:middle}
 .taskbox:has(>.generated-item-art){display:flow-root}
 .taskbox>.generated-item-art{float:right;width:clamp(88px,15vw,120px);height:clamp(88px,15vw,120px);margin:0 0 .6rem .85rem}
-.research-page {
-  width: min(100% - 2rem, 58rem);
-  margin: 2rem auto;
-}
-.research-panel {
-  margin-block: 1.5rem;
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 1px solid currentColor;
-  border-radius: 1rem;
-}
-.research-panel textarea {
-  display: block;
-  width: 100%;
-  margin-block: .75rem;
-  padding: .75rem;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: .5rem;
-  resize: vertical;
-}
-.research-panel details {
-  border-block-start: 1px solid currentColor;
-  padding-block: .75rem;
-}
-.research-panel summary { cursor: pointer; font-weight: 700; }
-.research-outline { margin-block-start: .75rem; }
-.research-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.research-panel [hidden] { display: none; }
