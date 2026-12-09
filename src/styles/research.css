@@ -1,0 +1,52 @@
+.research-page .arh-btn { margin-inline-start: .45rem; vertical-align: middle; }
+.research-flow, .research-scores, .research-exercises {
+  padding: 0;
+  list-style: none;
+}
+.research-flow, .research-scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+.research-flow li {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  max-inline-size: 100%;
+}
+.research-flow li + li::before { content: '→'; }
+.research-flow .btn { white-space: normal; text-align: start; }
+.research-flow .btn[aria-pressed="true"], .research-scores .best {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  animation: research-highlight 240ms ease-out;
+  font-weight: 700;
+}
+.research-scores li { padding: .5rem .7rem; border: 1px dashed currentColor; border-radius: .65rem; }
+.research-scores li.seen { border-style: solid; }
+.research-exercises { display: grid; gap: .85rem; }
+.research-exercise { padding: 1rem; }
+.research-exercise label { display: grid; gap: .25rem; }
+.research-exercise textarea { inline-size: 100%; font: inherit; padding: .5rem; resize: vertical; }
+.research-exercise details { margin-block-start: .7rem; }
+.research-exercise summary { cursor: pointer; }
+.research-choices { display: grid; gap: .45rem; min-inline-size: 0; margin: 0 0 .7rem; padding: .6rem; border: 1px solid var(--line, #aab4ca); border-radius: .65rem; }
+.research-choices legend { font-weight: 700; }
+.research-choices label { display: flex; align-items: baseline; gap: .55rem; cursor: pointer; }
+.research-choices input { flex: none; }
+.research-feedback:empty, .research-timeline:empty { display: none; }
+.research-feedback[data-result], .research-timeline li { padding: .55rem; border: 1px solid currentColor; border-radius: .5rem; }
+.research-feedback[data-result="correct"] { border-inline-start-width: .35rem; }
+.research-sim input[type="range"] { display: block; inline-size: min(100%, 24rem); }
+.research-bars { display: grid; gap: .45rem; margin-block: .8rem; }
+.research-bars > div { display: grid; grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr); align-items: center; }
+.research-bars meter { inline-size: 100%; }
+@keyframes research-highlight {
+  from { transform: translateY(.22rem); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .research-page [aria-pressed], .research-page .best { animation: none; }
+}
+.reduced-motion .research-page [aria-pressed], .reduced-motion .research-page .best { animation: none; }
