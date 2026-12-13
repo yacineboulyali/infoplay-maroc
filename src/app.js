@@ -30,7 +30,10 @@ import { proHub, reviewScreen, defiScreen } from './pro/screens.js';
 import { proScope, MASTERY } from './pro/engine.js';
 import { pythonScreen } from './python/track.js';
 
-const store = createStore(localAdapter(), isActivityId);
+import { schoolSession } from './storage/session.js';
+const adapter = localAdapter();
+const store = createStore(adapter, isActivityId);
+const enterSchool = schoolSession(adapter, store);
 const app = document.getElementById('app');
 const KIND = { match: 'Associer', sort: 'Classer', order: 'Ordonner', fill: 'Compléter', quiz: 'Questions', hot: 'Repérer', asm: 'Assembler', net: 'Relier', robot: 'Robot', prog: 'Algorithme', sim: 'Simulation' };
 const recOf = (pid) => (id) => store.record(pid, id);
@@ -301,7 +304,7 @@ function homeScreen() {
     h('section', { class: 'lp-paths', id: 'parcours', 'aria-labelledby': 'parcours-h' },
       h('div', { class: 'lp-paths-head' },
         h('h2', { id: 'parcours-h', tabindex: '-1' }, 'Choisis ton parcours'),
-        h('p', { class: 'muted' }, 'Chaque parcours garde tes scores, tes étoiles et ta progression.')
+        h('p', { class: 'muted' }, 'Les scores, étoiles et progrès du collège, du lycée et de l’OFPPT sont effacés 2 h après l’entrée dans un parcours.')
       ),
       h('div', { class: 'welcome-copy' },
         // Parcours regroupés par public : collège, lycée (tronc commun), formation professionnelle (OFPPT).
@@ -1111,6 +1114,8 @@ function render() {
   let view;
   try {
     const prof = store.active();
+    const track = trackOf(location.hash);
+    if (track === 'egtsi' || (prof && /^(tc|pro|col[123])$/.test(track))) enterSchool();
     applyPrefs(prof);
     const q = location.hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/').filter(Boolean);
 

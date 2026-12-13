@@ -13,7 +13,10 @@ import { presentResult, makeChrono } from '../fx/flow.js';
 import { installInteractions } from '../fx/interact.js';
 import { fsButton, suggestFullscreen } from '../fx/fullscreen.js';
 
-const store = createStore(localAdapter(), isActivityId);
+import { schoolSession } from '../storage/session.js';
+const adapter = localAdapter();
+const store = createStore(adapter, isActivityId);
+const enterSchool = schoolSession(adapter, store);
 const KIND = { match: 'Associer', sort: 'Classer', order: 'Ordonner', fill: 'Compléter', quiz: 'Questions', hot: 'Repérer', asm: 'Assembler', net: 'Relier', robot: 'Robot 3D', prog: 'Algorithme', sim: 'Simulation' };
 const KIND_ICON = { match: '🔗', sort: '🗃️', order: '🔢', fill: '✏️', quiz: '❓', hot: '🎯', asm: '🧩', net: '🕸️', robot: '🤖', prog: '🧠', sim: '🖱️' };
 const STATUS = { todo: 'Pas commencée', doing: 'En cours', done: 'Terminée' };
@@ -235,6 +238,7 @@ function parse() {
 }
 let lastKey = '';
 function render() {
+  if (store.active()) enterSchool();
   const prof = store.active(); applyPrefs(prof); const q = parse();
   renderHud(prof, q); renderGate();
   document.body.classList.toggle('gated', !prof);

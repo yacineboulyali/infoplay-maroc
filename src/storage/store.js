@@ -9,7 +9,7 @@ const uid = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() 
 export function memoryAdapter() { const m = {}; return { persistent: false, get: (k) => m[k] ?? null, set: (k, v) => { m[k] = v; }, del: (k) => { delete m[k]; } }; }
 export function localAdapter() {
   try { const t = '__ip_test'; localStorage.setItem(t, '1'); localStorage.removeItem(t);
-    return { persistent: true, get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), del: (k) => localStorage.removeItem(k) };
+    return { persistent: true, keys: () => Object.keys(localStorage), get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), del: (k) => localStorage.removeItem(k) };
   } catch { return memoryAdapter(); }
 }
 const blank = () => ({ schemaVersion: SCHEMA, installationId: uid(), profiles: [], activeProfileId: null, progressByProfile: {} });
@@ -78,6 +78,12 @@ export function createStore(adapter = localAdapter(), isActivity = () => true) {
   let saveError = false;
   const save = () => { try { adapter.set(KEY, JSON.stringify(s)); saveError = false; } catch { saveError = true; } };
   const api = {
+    refresh() { s = load(); },
+    clearSchoolProgress() {
+      s = load();
+      s.progressByProfile = Object.fromEntries(s.profiles.map(p => [p.id, {}]));
+      save();
+    },
     get persistent() { return adapter.persistent !== false && !saveError; },
     get recovered() { return recovered; },
     state: () => s,
