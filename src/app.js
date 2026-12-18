@@ -31,6 +31,7 @@ import { proScope, MASTERY } from './pro/engine.js';
 import { pythonScreen } from './python/track.js';
 
 import { schoolSession } from './storage/session.js';
+import { exams } from './exams.js';
 const adapter = localAdapter();
 const store = createStore(adapter, isActivityId);
 const enterSchool = schoolSession(adapter, store);
@@ -1041,6 +1042,8 @@ function dataScreen() {
   const all = { sessions: CATALOG.flatMap((m) => m.sessions) };
   const teacher = h('details', { class: 'card', style: 'margin-top:1rem' },
     h('summary', null, h('b', null, 'Espace enseignant (local)')),
+    exams('',store.profiles(),true),
+    exams('',store.profiles(),true,true),
     h('p', { class: 'muted' }, 'Les résultats restent sur cet ordinateur : l’enseignant peut exporter ou importer des sauvegardes de classe.'),
     store.profiles().length ? h('div', { style: 'overflow:auto' },
       h('table', { class: 't' },
@@ -1179,6 +1182,19 @@ function render() {
       }
     }
 
+    if (view && prof) {
+      let examId;
+      if (q[0] === 'm' && (!q[2] || (q[2] === 's' && !q[4])))
+        examId = 'm'+q[1]+(q[3] ? '-s'+q[3] : '');
+      if (q[0] === 'pro' && !q[1]) examId = 'm205';
+      if (q[0] === 'egtsi106' && (!q[1] || (q[1] === 'seance' && !q[3]))) examId = 'eg'+(q[2] || '');
+      if (examId) view.append(exams(examId,[prof]));
+      const brief = view.querySelector('.mission-brief');
+      if (brief && examId) {
+        const practice = exams(examId,[prof],false,true);
+        if (practice) brief.after(practice);
+      }
+    }
     view = view || notFound();
     // Le module « Examen professionnel » a sa propre barre et sa navigation du bas.
     document.body.classList.toggle('ex-mode', q[0] === 'examen');
