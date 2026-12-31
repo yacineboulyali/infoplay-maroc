@@ -1,0 +1,33 @@
+.track-examen:has(button+button){flex-wrap:wrap;gap:12px}
+.track-examen button.mode-examen-min+button{width:auto;max-width:100%}
+main.promo{width:min(1100px,94%);margin:32px auto 120px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere;text-align:start}
+.promo h1{font-size:clamp(1.55rem,4vw,2.5rem);margin:6px 0 18px;line-height:1.25}
+.promo h1 bdi{display:inline-block;font-size:.74em}
+.promo small{font-size:.84rem;font-weight:800;letter-spacing:.035em}
+.promo nav,.promo .pr-row,.promo .pr-lead{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.promo nav{margin-bottom:20px}
+.promo a,.promo button,.promo summary{display:inline-block;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:10px 8px;font:inherit;font-weight:800;min-height:44px;max-width:100%;white-space:normal}
+.promo button,.promo .pr-lead a{background:#174c70;color:white;border:0;border-radius:10px;margin:4px;padding:11px 15px;text-decoration:none}
+.promo button:hover,.promo .pr-lead a:hover{background:#095b55;color:white}
+.promo :focus-visible{outline:3px solid #bd6815;outline-offset:3px}
+.promo .pr-lead{justify-content:space-between;background:linear-gradient(115deg,#102f50,#105956);color:white;border-radius:20px;padding:clamp(16px,3vw,32px)}
+.promo .pr-lead a{color:#133552;background:#edfafa}
+.promo .pr-lead>div+div{display:grid}
+.promo .pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,405px),1fr));gap:18px}
+.promo section{min-width:0;background:var(--card,#fff);border:1px solid var(--line,#cbd5df);border-radius:18px;padding:clamp(14px,2.5vw,26px);margin:10px 0}
+.promo h2,.promo h3,.promo p,.promo label{display:block;margin:12px 0;color:inherit}
+.promo h2{font-size:1.4rem}
+.promo h3{font-size:1.08rem;margin-top:22px}
+.promo .pr-row{justify-content:space-between;border-bottom:1px solid var(--line,#ccd5db)}
+.promo progress{accent-color:#138276;width:100%;height:12px}
+.promo textarea,.promo input:not([type=checkbox]),.promo pre,.promo code,.promo iframe{display:block;box-sizing:border-box;max-width:100%;width:100%;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;background:#eff5fa;color:#102f50;border:1px solid #7a8a99;padding:12px;font:1rem/1.6 Consolas,monospace}
+.promo textarea{min-height:145px}
+.promo [lang=ar] textarea{font-family:inherit}
+.promo input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+.promo .pr-stage>div{padding:12px;border-inline-start:4px solid #198577;margin-block:8px;background:#13827612;animation:pr-enter .3s ease-out}
+.promo .pr-stage strong{margin-inline-end:12px}
+@keyframes pr-enter{from{opacity:0;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.promo *{animation:none!important;transition:none!important}}
+@media screen{.promo .pr-hidden{display:none}}
+@media print{body:has(.promo) header,.promo button,.promo nav,.promo #lab,.promo textarea,.promo a,body:has(.promo) .floating-home{display:none!important}.promo,.promo section{color:black!important;background:white!important;margin:0!important}}
+body:has(.promo) .fs-suggest{display:none!important}

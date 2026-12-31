@@ -1,0 +1,27 @@
+# Promotion sur diplôme · version de revue locale
+
+Intégration sur origin/main 91ae804 après revue locale sur baa2f46. La branche de travail label-illustrations-2 ne contient pas le parcours historique et comporte des travaux en cours. Les sources ont été extraites à part. Ne pas fusionner le dossier de revue entier. Le patch contient les changements ciblés. 
+
+## Journal des changements
+
+- Accès depuis le sélecteur des parcours et route #/promotion. Les entrées historiques sont conservées. La clé infoplay.promotion.<profil> version 1 ne lit ni ne transforme les sauvegardes d’examen. Un lien direct sans profil utilise un espace invité partagé sur le navigateur.
+- 15 cours avec progression visuelle imprimable, 15 questions guidées réutilisées au diagnostic, 15 exercices autonomes distincts, 15 questions ouvertes de simulation. Les formats par domaine et court reprennent des questions des deux blancs. Le cas du lycée est commun. Les réponses et grilles sont originales et ne constituent pas un corrigé officiel.
+- Auto-évaluation en deux critères de même poids, également répartis entre les modules de chaque domaine. Les exercices ouverts ne sont pas évalués par un moteur. Le niveau déclaré est la dernière évaluation. Les erreurs comptent les tentatives à moins de deux critères. Les rappels sont à un jour en cas de doute ou d’erreur, sinon à intervalle triplé plafonné à 28 jours. La planification ordonne les modules par urgence, poids, erreurs et confiance en créneaux de 15 minutes. Aucun pronostic.
+- Le chronomètre utilise une échéance locale absolue. Un blanc actif occupe les routes du parcours jusqu’à remise et auto-évaluation. Les cases sont confirmées par question. Utiliser un seul onglet. Le stockage local dépend du navigateur et du profil. Le JSON est un export et ne se réimporte pas dans cette version.
+- Exercices locaux bornés. SQL prend en charge une projection et un filtre sur trois lignes, sans moteur général. Le modèle de données construit deux types de relations, sans éditeur UML complet. Les commandes sont simulées. Le C est illustré sans compilation. Les traces pédagogiques se révèlent par étapes. L’oral propose une situation avec relance sans durée ni coefficient.
+- Référentiel dans src/promotion/program.js. Les deux PDF d’avril 2025 ont été lus, y compris les tableaux de coefficients et domaines. Changer les données, revoir les contenus et ouvrir une nouvelle version de stockage si les barèmes évoluent. Ne pas attribuer ces modalités à une session future. La page 3924 répond et son titre concerne le concours professionnel. Le fichier du sujet lui-même reste à authentifier. Aucun sujet officiel n’est embarqué.
+- Voir [couverture](couverture.md) et [inventaire](inventaire.csv). La banque réelle contient 1 202 QCM, 21 vrai/faux et 13 textes à trous. Seules 13 entrées sont activées pour les questions flash. Leur score ne modifie pas la maîtrise. Les 792 entrées à relire et 10 doublons potentiels nécessitent une revue pédagogique. La classification initiale par partie ne garantit pas la pertinence individuelle. Les 421 autres restent disponibles dans les contenus historiques.
+
+## Vérifications
+
+Node 24.20.0, Windows, Chromium Playwright. Build réussi. Suite Node 687/687 dont 6 tests promotion. Sur la base de revue baa2f46, le test historique smoke.cjs a obtenu 120/120 activités à 5/5, 600 points après rechargement, aucune erreur console et aucune requête externe. Ce test a précédé le dernier ajout de schémas internes au parcours promotion.
+
+Le test tests/e2e/promotion.mjs passe en 390 et 1366 px, hauteur de fenêtre 940 px. Il vérifie les étapes, le tourniquet, le rendu HTML, un exercice auto-évalué, un item diagnostique, la direction arabe, la projection SQL, le marquage, la persistance après rechargement, la remise, les deux grilles et une moyenne de 16,67. Vérification de la présence de l’entrée depuis l’accueil et du mode historique #/examen. Axe ne relève aucune violation dans le composant du tableau de bord à ces deux largeurs. Captures [mobile](390.png) et [ordinateur](1366.png).
+
+À confirmer avant validation éditoriale et technique — revue de fond des contenus et traductions, annale originale, clavier et lecteur d’écran sur chaque page, mode sombre, impression, tablette et appareils physiques, expiration sur trois heures réelles, export sur différents navigateurs, navigation complète collège et OFPPT. Aucun audit exhaustif d’accessibilité ni de synchronisation multi-onglet.
+
+## Intégration et publication
+
+1. Dans une branche propre du dépôt source basée sur la révision indiquée, exécuter git apply --check chemin/promotion.patch puis git apply chemin/promotion.patch. Sur une autre révision, examiner les différences avant intégration.
+2. Installer les dépendances avec npm ci puis npx playwright install chromium. Exécuter node scripts/promotion-audit.mjs, npm run build, npm test, node tests/e2e/promotion.mjs puis npm run test:e2e. Ouvrir dist/index.html#/promotion. Le dossier local de revue a utilisé les dépendances déjà présentes dans son dossier parent.
+3. Faire relire les contenus, vérifier les captures et approuver les changements dans le dépôt source. Après validation explicite uniquement, depuis la révision source validée, configurer ROOT_SITE_DIR vers la copie propre du dépôt yacineboulyali.github.io et utiliser npm run publish:root. Ce script reconstruit le site, crée un commit et pousse directement. Ne pas le lancer depuis la copie de revue. Vérifier ensuite les deux routes et les autres parcours.
