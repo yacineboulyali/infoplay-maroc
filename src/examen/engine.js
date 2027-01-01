@@ -13,6 +13,7 @@ import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTI
 import { moduleQuestion } from './data/diplome-modules.js';
 import { corrections } from './data/diplome-corrections.js';
 import { PARTS, partById } from './data/parts.js';
+import { techBank } from './data/tech-series.js';
 import { SITUATIONS_2025, SITUATIONS_2025_A, SITUATIONS_OPEN } from './data/annales-situations.js';
 import { annalsSituation } from './data/question-situations.js';
 import { PRED_2026 } from './data/annales-pred-2026.js';
@@ -174,6 +175,7 @@ export function levelName(partId, k, ar) {
   return `${ar ? 'حوليات' : 'Annales'} ${y} · ${k - i + 1}`;
 }
 const indexed = new Map(QUESTIONS.map(q => [q.id, q]));
+for (const q of techBank) indexed.set(q.id,q);
 // Ne pas ajouter les variantes à QUESTIONS : le tri des niveaux et les blancs
 // doivent garder leur contenu. La révision retrouve la formulation jouée.
 for (const [topic, rows] of Object.entries(corrections)) {
@@ -250,7 +252,7 @@ const examRef = (q) => {
   return `امتحان الكفاءة المهنية ${y} · الثانوي التأهيلي · ${/^notion de/.test(w) ? `مستوحى من ${n} وعناصر الإجابة الرسمية` : n}`;
 };
 const srcOf = (q, c) => q.src || (ownOnly(q) ? examRef(q) : c.src);
-export const exampleFor = (q) => (ownOnly(q) ? '' : (q.lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[conceptFor(q).id] || '');
+export const exampleFor = (q) => (q.technical || ownOnly(q) ? '' : (q.lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[conceptFor(q).id] || '');
 export const exampleOf = (id, lang) => (lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[id] || '';
 
 export function conceptFor(q) {

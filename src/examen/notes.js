@@ -6,9 +6,17 @@
 import { h } from '../utils/dom.js';
 import { NOTES_REF } from './data/notes-ref.js';
 import { NOTES_PARTS } from './data/notes-parts.js';
+import { technicalCards } from './data/tech-lessons.js';
 
 export const NOTES_GLOBAL = { REF: NOTES_REF };
-export const notesOf = (partId) => NOTES_PARTS[partId] || null;
+export const notesOf = (partId) => {
+  const note=NOTES_PARTS[partId];
+  const cards=technicalCards(partId);
+  if(!note || !cards.length) return note || null;
+  return {...note,blocks:[...note.blocks,
+    {k:'acc',t:'Spécialité · cas pratiques',items:cards.map(c=>[c.t,c.example])},
+    {k:'flash',t:'Questions rapides · retourne les cartes',items:cards.map(({check:q})=>[q.q,q.o[q.a]+' · '+q.why])}]};
+};
 
 const T = {
   ar: { tap: 'المس للتفاصيل', flip: 'المس لترى الجواب', wrong: 'خطأ شائع', right: 'الصحيح', from: 'من', to: 'إلى', open: 'افتح', seen: '🔮 مسار تنبؤي: أسئلة محتملة', answer: 'الجواب' },

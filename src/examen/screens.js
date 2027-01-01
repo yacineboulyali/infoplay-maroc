@@ -4,6 +4,9 @@ import { h } from '../utils/dom.js';
 import { workshop } from './ateliers.js';
 import { unitLinks, unitLesson, unitSimulation } from './specialite.js';
 import { laboratory } from './labs/player.js';
+import { technicalCards } from './data/tech-lessons.js';
+import { technicalSeries } from './data/tech-series.js';
+import { workshops, sets } from './data/ateliers.js';
 import { examCardImg, examIcon } from './icon.js';
 import { simPlayer } from './sim.js';
 import { PART_LARGE } from './data/examen-parts-lg.js';
@@ -13,7 +16,7 @@ import { SIMS } from './data/sims/index.js';
 // Sans simulation, la carte garde son illustration seule. Une carte sans illustration propre reprend la grande
 // illustration de sa partie (512 px), pour que chaque leçon s'ouvre sur une image.
 function lessonSim(p, i, card) {
-  if (p.extra) return unitSimulation(card, p.color);
+  if (p.extra || card.technical) return unitSimulation(card, p.color);
   const own = examIcon(examCardImg(p, i), null, { size: 512, scene: true });
   const big = PART_LARGE[`part-${p.id}`];
   const img = own && typeof own !== 'string' ? own
@@ -94,7 +97,8 @@ function openSheet(content, { tone = 'info', lang = 'fr', label = '' } = {}) {
   const bg = h('div', { class: 'ex-sheet-bg ex-layer' }, sheet);
   document.body.append(bg);
   requestAnimationFrame(() => bg.classList.add('open'));
-  const close = () => { bg.classList.remove('open'); setTimeout(() => bg.remove(), 320); };
+  const close = () => { window.removeEventListener('hashchange',close); bg.classList.remove('open'); setTimeout(() => bg.remove(), 320); };
+  window.addEventListener('hashchange',close,{once:true});
   bg.addEventListener('click', (e) => { if (e.target === bg && tone === 'info') close(); });
   setTimeout(() => sheet.querySelector('button')?.focus(), 60);
   return { close, sheet };
@@ -199,15 +203,11 @@ function hub(st) {
           src ? h('img', { src, alt: '', loading: 'lazy', decoding: 'async', width: 512, height: 512 }) : h('span', { class: 'ex-pcard-emo', 'aria-hidden': 'true' }, p.icon),
           pr.done ? h('span', { class: 'ex-pcard-done', 'aria-label': ar ? 'منجز' : 'Terminé' }, '✓') : null),
         h('span', { class: 'ex-pcard-body' },
-          h('b', { class: 'ex-title' }, p.title),
+          h('b', { class: 'ex-title' }, workshops[p.id] ? p.id+' · '+workshops[p.id][0] : p.title),
           h('small', null, `${pr.lesson ? '📖 ✓ · ' : ''}${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`),
           progBar(pr.ratio, p.short),
           bandChip(st, p.id))));
-    }), g.id === 'S' ? roueTile() : null),
-    g.id === 'M' ? h('div', {class:'ex-workshops'},
-      h('h3',null,'Ateliers interactifs · Annales et prévisions'),
-      h('small',null,'Simulations et entraînement libre, sans modifier les niveaux. SQL et conception de bases sont proposés en complément.'),
-      PARTS.filter(p => p.group === 'M').map(p => workshop(p.id))) : null);
+    }), g.id === 'S' ? roueTile() : null));
   const groups = GROUPS.map((g) => {
     if (g.id !== 'S') return renderGroup(g);
     const fold = h('details', { class: 'ex-sit-fold', ...langAttrs(g.lang) },
@@ -253,6 +253,15 @@ function notesHub() {
 }
 
 // ---------- Page d'une partie ----------
+const techPaths = new Map();
+function techPath(id) {
+  if (!workshops[id]) return [];
+  if (!techPaths.has(id)) {
+    const related=sets(id).flatMap(([,qs])=>qs.filter(q=>q.part?.startsWith('D') && q.year<=2025));
+    techPaths.set(id,technicalSeries(id,related));
+  }
+  return techPaths.get(id);
+}
 function partPage(st, p) {
   const pr = st.partProgress(p.id); const lv = levelsOf(p.id); const T = L[p.lang];
   const lesson = h('a', { class: 'ex-lesson-tile' + (pr.lesson ? ' done' : ''), href: `${BASE}/p/${p.id}/lecon` },
@@ -279,7 +288,7 @@ function partPage(st, p) {
       h('a', { class: 'ex-lnode ' + state, href: `${BASE}/p/${p.id}/n/${k}`, title: tip }, ...inner));
   };
   const last = p0 >= 0 ? p0 : lv.length;
-  const path = h('ol', { class: 'ex-path' }, lv.slice(0, last).flatMap((qs, k) => {
+  const path = h('ol', { class: 'ex-path' }, p.group==='M' ? [] : lv.slice(0, last).flatMap((qs, k) => {
     const nd = node(qs, k);
     if (!isYearStart(p.id, k)) return [nd];
     // Une étiquette par année d'annales : nombre de questions et provenance (examen professionnel, concours d'enseignement).
@@ -293,6 +302,33 @@ function partPage(st, p) {
     return [sep, nd];
   }));
   // Même chemin et mêmes cartes. Les clés de série ne décalent aucun niveau existant.
+  if(p.group==='M') {
+    const items=techPath(p.id);
+    const addGroup=(title,series,levels=[])=>{
+      const count=series.reduce((sum,s)=>sum+s.questions.length,0)+levels.reduce((sum,i)=>sum+lv[i].length,0);
+      if(!count) return;
+      path.append(h('li',{class:'ex-path-sep'},h('b',null,title,h('span',{class:'ex-sep-n'},count+' questions'))));
+      for(const k of levels) path.append(node(lv[k],k));
+      series.forEach((s,i)=>{
+        const result=st.state.sit[s.id], draft=st.getSituationDraft(s.id);
+        const status=draft?'Reprendre':result?fmtPts(result.best)+'/20':'';
+        const done=result&&!draft;
+        path.append(h('li',{class:(i%2?'r':'l')+(s.year?' ann':''),style:'--i:'+i},
+          h('a',{class:'ex-lnode '+(done?'done':'open'),href:BASE+'/p/'+p.id+'/n/'+s.id},
+            h('span',{class:'ex-node-c','aria-hidden':'true'},done?'✓':s.year?'📝':'⚡'),
+            h('span',{class:'ex-node-t'},h('b',{class:'ex-title'},s.title),
+              h('small',null,[s.questions.length+' question'+(s.questions.length===1?'':'s'),status].filter(Boolean).join(' · '))),
+            h('span',{class:'ex-node-go','aria-hidden':'true'},'›'))));
+      });
+    };
+    addGroup('Questions rapides · entraînement',items.filter(s=>!s.year));
+    const indices=lv.slice(0,last).map((_,i)=>i);
+    addGroup('Niveaux du tronc commun',[],indices.filter(i=>!levelYear(p.id,i)));
+    const years=new Set([...items.map(s=>s.year),...indices.map(i=>levelYear(p.id,i))].filter(Boolean));
+    for(const year of [...years].sort((a,b)=>b-a)){
+      addGroup('📝 Annales '+year,items.filter(s=>s.year===year),indices.filter(i=>levelYear(p.id,i)===year));
+    }
+  }
   const series = seriesOf(p.id);
   if (series.length) {
     const count = series.reduce((sum, s) => sum + s.questions.length, 0);
@@ -323,12 +359,12 @@ function partPage(st, p) {
         h('div', { class: 'ex-phead-stats' }, trBtn(p.lang), h('span', null, `${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`), bandChip(st, p.id, true)),
         progBar(pr.ratio, ar ? 'التقدم' : 'Progression de la partie')),
       notesTile,
-      workshop(p.id),
       p.id === 'S2' ? h('a', { class: 'ex-lesson-tile', href: BASE + '/p/S2/quick' },
         h('span', { class: 'ex-lt-ico', 'aria-hidden': 'true' }, '📝'),
         h('span', null, h('b', null, 'أسئلة سريعة · نموذج مشروع المؤسسة المندمج'), h('small', null, PROJECT_QUESTIONS.length + ' أسئلة مع التصحيح')),
         h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '‹')) : null,
       lesson,
+      workshop(p.id),
       unitLinks(p, BASE, st),
       !pr.lesson ? h('p', { class: 'ex-tip' }, p.lang === 'ar' ? '💡 ابدأ بالدرس: يهيئك للأسئلة.' : '💡 Commence par la leçon : elle prépare aux questions.') : null),
     h('div', { class: 'ex-main' }, path, predictBlock({ lang: p.lang, forecast: forecastOf(p.id), levels: predLv, predCount: lv.flat().filter(isPred).length, genHref: `${BASE}/p/${p.id}/gen` }))), bottomNav('hub')];
@@ -443,6 +479,7 @@ function lessonPlayer(st, p) {
       btn.classList.add(ok ? 'ok' : 'ko');
       choices.children[ansPos].classList.add('ok');
       [...choices.children].forEach((c) => c.setAttribute('aria-disabled', 'true'));
+      if (card.technical && !ok) why.prepend(h('b',null,'Réponse attendue · '+card.check.o[card.check.a]+' · '));
       if (card.check.feedback) {
         if (!ok) why.prepend(h('p',null,'Ton choix · ',card.check.feedback[k]));
         for (const j of ord) {
@@ -467,7 +504,7 @@ function lessonPlayer(st, p) {
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
         keysBox(card.keys, p.lang),
         visual(card.v, { color: p.color, lang: p.lang, cardId: examCardImg(p, i) || null }),
-        !p.extra ? exampleBox(LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe') : null,
+        !p.extra ? exampleBox(card.example || LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe') : null,
         h('aside', { class: 'ex-fact' }, h('span', { 'aria-hidden': 'true' }, '📚'), h('div', null, h('p', null, card.fact.t, trLine(card.fact.t, p.lang)), h('small', null, p.extra ? h('a', {href:card.check.url,target:'_blank',rel:'noopener'},card.fact.src) : card.fact.src))),
         h('section', { class: 'ex-check' }, h('h3', null, p.lang === 'ar' ? '⚡ تحدٍّ سريع' : '⚡ Mini-défi'), h('p', null, card.check.q, qPill(card.check.q, ord.map((k) => card.check.o[k]), p.lang)), choices, why)),
       h('footer', { class: 'ex-foot' }, nextBtn));
@@ -551,6 +588,8 @@ const examChip = (q) => (q.pred ? predChip(q) : q.axis && !q.exam ? axisChip(q) 
 /** Source d'une question d'annales, en petit et en gris sous la question : « • Examen 2025 · Q21 ».
  *  Les questions « notion de Qn » sont construites sur la notion d'une question du sujet : on le dit. */
 function examNote(q) {
+  if(q.technical && q.url) return h('a',{class:'ex-src-exam',href:q.url,target:'_blank',rel:'noopener'},q.src+' ↗');
+  if(q.technical) return h('p',{class:'ex-src-exam'},q.src);
   // Banque par axes : la question n'est pas tirée du sujet, elle s'entraîne sur l'axe d'une de ses questions.
   if (!q.exam && q.axis) return h('p', { class: 'ex-src-exam', title: 'محور السؤال' }, h('span', { class: 'ex-src-dot', 'aria-hidden': 'true' }),
     `تمرين على محور ${/^مباراة/.test(q.axis) ? q.axis : `امتحان ${q.axis}`}`);
@@ -605,7 +644,7 @@ function quizPlayer(st, { mode, part, k, sub, series }) {
   let list; let closeHref;
   const draft = series && (st.getSituationDraft(series.id) || { answers: series.questions.map(() => ({})), upTo: 0 });
   if (series) {
-    list = series.questions.map(q => byId('q792:' + q.sourceId));
+    list = series.questions.map(q => byId(q.ref || 'q792:' + q.sourceId));
     closeHref = BASE + '/p/' + part.id;
   } else if (mode === 'gen') {
     // Examen généré : nouveau tirage à chaque ouverture (partie ou sous-domaine de la spécification).
@@ -643,7 +682,7 @@ function quizPlayer(st, { mode, part, k, sub, series }) {
   const root = h('div', { class: 'ex-player' + (mode === 'review' ? ' review' : '') });
 
   const render = () => {
-    const q = list[R.idx]; const T = L[q.lang]; const p = partById(q.part);
+    const q = list[R.idx]; const T = L[q.lang]; const p = series?.technical ? part : partById(q.part);
     if (mode === 'level') st.markShown(part.id, k, q.id, list.length);
     let selected = null; let attempt = 1; let hinted = false; let hintStep = 0; const off = new Set();
     root.style.setProperty('--c', p.color);
@@ -801,7 +840,7 @@ function quizPlayer(st, { mode, part, k, sub, series }) {
       playerTop(closeHref, R.idx / list.length, mode === 'review' ? h('span', { class: 'ex-ptop-r' }, h('span', { class: 'ex-chip' }, '♻️')) : null),
       h('article', { class: 'ex-card ex-qcard' + (q.pred ? ' ex-qcard-pred' : ''), ...langAttrs(q.lang) },
         h('div', { class: 'ex-qmeta' }, h('span', { class: 'ex-tagp' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short}`), h('small', null, `${R.idx + 1}/${list.length}`), trBtn(q.lang)),
-        context, hint, heading, opts, hintRow),
+        context, series?.technical ? examNote(q) : null, hint, heading, opts, hintRow),
       foot);
     root.querySelector('.ex-q')?.focus({ preventScroll: true });
   };
@@ -825,7 +864,7 @@ function quizPlayer(st, { mode, part, k, sub, series }) {
     if (mode === 'level') st.levelDone(part.id, k, { firstTry: R.firstTry, total: list.length, hints: R.hints, mistakes: R.mistakes });
     audio.play(ratio >= 0.7 ? 'complete' : 'success');
     const lv = mode === 'level' ? levelsOf(part.id) : [];
-    const extra = series ? seriesOf(part.id) : [];
+    const extra = series?.technical ? techPath(part.id) : series ? seriesOf(part.id) : [];
     const following = series && extra[extra.indexOf(series) + 1];
     const pr = mode === 'level' ? st.partProgress(part.id) : null;
     root.replaceChildren(h('section', { class: 'ex-end' },
@@ -1507,13 +1546,16 @@ export function examenScreen(q, pid) {
   const st = storeFor(pid || 'invite');
   const sub = q.slice(1);
   let view;
-  const p = sub[0] === 'p' ? partById(sub[1]) : null;
+  let p = sub[0] === 'p' ? partById(sub[1]) : null;
+  if(p?.group==='M') p={...p,title:p.id+' · '+workshops[p.id][0],lesson:[...p.lesson,...technicalCards(p.id)]};
   if (p && sub[2] === 'lecon') view = lessonPlayer(st, unitLesson(p, sub[3]));
   else if (p && sub[2] === 'notes') view = notesPage(st, p);
   else if (p?.id === 'S2' && sub[2] === 'quick') view = [topbar(st, { title: 'أسئلة سريعة', back: BASE + '/p/S2' }),
     h('div', { class: 'ex-body' }, projectQuickQuestions()), bottomNav('hub')];
   else if (sub[0] === 'notes' && NOTES_GLOBAL[sub[1]]) view = globalNotesPage(st, NOTES_GLOBAL[sub[1]]);
   else if (p && sub[2] === 'n' && /^\d+$/.test(sub[3] || '')) view = quizPlayer(st, { mode: 'level', part: p, k: +sub[3] });
+  else if (p && sub[2] === 'n' && techPath(p.id).some(s=>s.id===sub[3]))
+    view = quizPlayer(st,{mode:'series',part:p,series:techPath(p.id).find(s=>s.id===sub[3])});
   else if (p && sub[2] === 'n' && situationById(sub[3])?.part === p.id)
     view = quizPlayer(st, { mode: 'series', part: p, series: situationById(sub[3]) });
   else if (p && sub[2] === 'gen') view = quizPlayer(st, { mode: 'gen', part: p });
