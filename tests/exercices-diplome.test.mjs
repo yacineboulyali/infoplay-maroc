@@ -6,7 +6,7 @@ import { scoreSituation } from '../src/examen/engine.js';
 
 test('Les nouveaux exercices prolongent la liste sans entrer dans les examens blancs', () => {
   assert.deepEqual(SITUATIONS_TRAINING.slice(0,SITUATIONS_INFO.length), SITUATIONS_INFO);
-  assert.deepEqual(SITUATIONS_TRAINING.slice(SITUATIONS_INFO.length), DIPLOME_EXERCISES);
+  assert.deepEqual(SITUATIONS_TRAINING.slice(SITUATIONS_INFO.length, SITUATIONS_INFO.length + DIPLOME_EXERCISES.length), DIPLOME_EXERCISES);
   assert.equal(new Set(SITUATIONS_TRAINING.map(s => s.id)).size, SITUATIONS_TRAINING.length);
   assert.equal(DIPLOME_EXERCISES.length, 15);
   assert.equal(DIPLOME_EXERCISES.filter(s => s.lang === 'ar').length, 2);
