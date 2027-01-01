@@ -43,6 +43,11 @@ await build({ entryPoints: [join(root, 'src/immersive/main.js')], bundle: true, 
 await build({ entryPoints: [join(root, 'src/fx/hero3d.js')], bundle: true, minify: true, format: 'iife', target: 'chrome100', outfile: join(dist, 'hero3d.js'), legalComments: 'none' });
 await build({ entryPoints: [join(root, 'src/styles/immersive.css')], bundle: false, minify: true, outfile: join(dist, 'immersive.css') });
 copyFileSync(join(root, 'index.html'), join(dist, 'index.html'));
+// Worker SQLite chargé uniquement au premier essai SQL, y compris depuis file://.
+const sqlSource = ['vendor/sql.js/sql-asm.txt','src/examen/labs/sql-worker.js']
+  .map(file => readFileSync(join(root,file),'utf8')).join('\n;\n');
+writeFileSync(join(dist,'sql-lab.js'), 'globalThis.infoPlaySqlWorker = ' + JSON.stringify(sqlSource) + ';');
+copyFileSync(join(root,'vendor/sql.js/LICENSE'), join(dist,'sql-js-LICENSE.txt'));
 copyFileSync(join(root, 'immersive.html'), join(dist, 'immersive.html'));
 cpSync(join(root, 'public/fonts'), join(dist, 'fonts'), { recursive: true });
 cpSync(join(root, 'public/images'), join(dist, 'images'), { recursive: true });

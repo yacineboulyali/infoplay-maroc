@@ -1614,3 +1614,19 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
 .ex-unit-link img { flex:none; border-radius:10px; }
 .ex-unit-link { overflow-wrap:anywhere; }
 .ex-sim-cover img[src^="data:image/svg+xml"] { width:100%; height:100%; object-fit:contain; }
+
+.ex-code-lab { min-width:0; max-width:100%; padding:14px; border:1px solid var(--ex-line); border-radius:16px; background:var(--ex-card); overflow-wrap:anywhere; }
+.ex-code-lab summary { cursor:pointer; font-weight:800; padding-block:6px; }
+.ex-code-lab :is(p,small) { display:block; margin:.45rem 0; line-height:1.5; }
+.ex-code-lab textarea { display:block; width:100%; min-height:5rem; margin:12px 0; padding:12px; border:0; border-radius:12px; background:#102540; color:#e3faf5; font:16px/1.55 monospace; resize:vertical; }
+.lab-tools { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.lab-tools button { padding:9px 11px; font:inherit; font-weight:700; font-size:.87rem; cursor:pointer; background:var(--ex-card); color:inherit; border:1px solid var(--ex-line); border-radius:10px; }
+.ex-code-lab > .lab-tools button:first-child { background:var(--c); color:white; }
+.lab-tools button:disabled { opacity:.45; cursor:default; }
+.lab-result pre { white-space:pre-wrap; font: bold .94rem/1.5 monospace; }
+.lab-scroll { overflow:auto; max-height:18rem; }
+.lab-scroll table { width:100%; border-collapse:collapse; font-size:.88rem; }
+.lab-scroll :is(th,td) { text-align:left; border:1px solid var(--ex-line); padding:6px; }
+.lab-scroll th { background:var(--c); color:white; }
+.ex-code-lab ol { padding-inline-start:1.4rem; }
+.ex-code-lab [role=alert] { color:var(--ex-ko-d); }

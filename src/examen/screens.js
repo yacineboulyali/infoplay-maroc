@@ -3,6 +3,7 @@
 import { h } from '../utils/dom.js';
 import { workshop } from './ateliers.js';
 import { unitLinks, unitLesson, unitSimulation } from './specialite.js';
+import { laboratory } from './labs/player.js';
 import { examCardImg, examIcon } from './icon.js';
 import { simPlayer } from './sim.js';
 import { PART_LARGE } from './data/examen-parts-lg.js';
@@ -429,6 +430,7 @@ function globalNotesPage(st, note) {
 // ---------- Lecteur de leçon ----------
 function lessonPlayer(st, p) {
   const T = L[p.lang]; let i = 0;
+  const lab = p.extra ? laboratory(p.lesson[0].key) : null;
   const root = h('div', { class: 'ex-player', style: `--c:${p.color}`, ...langAttrs(p.lang) });
   const render = () => {
     const card = p.lesson[i]; let answered = false;
@@ -461,6 +463,7 @@ function lessonPlayer(st, p) {
         h('div', { class: 'ex-eyebrow-row' }, h('small', { class: 'ex-eyebrow' }, examIcon(`part-${p.id}`, p.icon, { size: 20 }), ` ${p.short} · ${i + 1}/${p.lesson.length}`), trBtn(p.lang)),
         h('h2', { tabindex: '-1' }, card.t),
         lessonSim(p, i, card),
+        lab,
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
         keysBox(card.keys, p.lang),
         visual(card.v, { color: p.color, lang: p.lang, cardId: examCardImg(p, i) || null }),
