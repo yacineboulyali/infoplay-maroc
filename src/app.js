@@ -1,4 +1,3 @@
-import { promotion } from './promotion/view.js';
 import { uiIcon } from './utils/ui-icon.js';
 import { egtsiScreen } from './egtsi106/screen.js';
 import { examenScreen, roueLink } from './examen/screens.js';
@@ -54,7 +53,6 @@ function trackOf(hash) {
   if (!q.length || q[0] === 'profils' || q[0] === 'accueil') return null;
   if (q[0] === 'pro' || (q[0] === 'm' && isPro(q[1]))) return 'pro';
   if (q[0] === 'egtsi106') return 'egtsi';
-  if (q[0] === 'promotion') return 'promotion';
   if (q[0] === 'examen') return 'examen';
   if (q[0] === 'college' && getLevel(q[1])) return 'col' + q[1];
   if (q[0] === 'm' && colMod(q[1])) return 'col' + colMod(q[1]).level;
@@ -65,7 +63,7 @@ const homeStep = (mi) => (isPro(mi) ? ['🏠', 'Accueil', '#/profils'] : colMod(
 const modLabel = (mi) => (isPro(mi) ? 'M205' : colMod(mi) ? `${colMod(mi).levelCode} · Module ${colMod(mi).rank}` : 'Module ' + mi);
 const modHref = (mi) => (isPro(mi) ? '#/pro' : '#/m/' + mi);
 const scopeOf = (mi, pid) => (isPro(mi) ? proScope(pid, recOf(pid)) : colMod(mi) ? colScope(getLevel(colMod(mi).level)) : undefined);
-const trackHref = (t) => (t === 'promotion' ? '#/promotion' : t === 'pro' ? '#/pro' : t === 'examen' ? '#/examen' : t === 'egtsi' ? '#/egtsi106' : t && t.startsWith('col') ? '#/college/' + t.slice(3) : '#/dash');
+const trackHref = (t) => (t === 'pro' ? '#/pro' : t === 'examen' ? '#/examen' : t === 'egtsi' ? '#/egtsi106' : t && t.startsWith('col') ? '#/college/' + t.slice(3) : '#/dash');
 
 // ---------- Petits composants & utilitaires ----------
 function toast(msg) {
@@ -387,8 +385,7 @@ function homeScreen() {
           h('hr', { class: 'track-sep' }),
           // Accès discret : un seul bouton « Examen », sans description ; le mot de passe est demandé ensuite.
           h('section', { class: 'track-group track-examen', 'aria-label': 'Examen' },
-            h('button', { type: 'button', class: 'mode-examen-min', onclick: () => openPath('#/examen') }, 'Examen'),
-            h('button', { type: 'button', class: 'mode-examen-min', onclick: () => openPath('#/promotion') }, 'الترقية بالشهادة / Promotion sur diplôme'))
+            h('button', { type: 'button', class: 'mode-examen-min', onclick: () => openPath('#/examen') }, 'Examen'))
         )
       ),
       h('aside', { class: 'lp-notice lp-glass' },
@@ -1160,8 +1157,6 @@ function render() {
       view = prof ? dashScreen() : homeScreen();
     } else if (q[0] === 'progres') {
       view = prof ? progressScreen() : homeScreen();
-    } else if (q[0] === 'promotion') {
-      view = promotion(q, prof?.id);
     } else if (q[0] === 'examen') {
       if (prof) lanManager.setActivity('examen', 'Examen');
       view = examenScreen(q, prof?.id);
