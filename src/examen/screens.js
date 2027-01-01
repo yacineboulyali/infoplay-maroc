@@ -441,11 +441,19 @@ function lessonPlayer(st, p) {
       btn.classList.add(ok ? 'ok' : 'ko');
       choices.children[ansPos].classList.add('ok');
       [...choices.children].forEach((c) => c.setAttribute('aria-disabled', 'true'));
+      if (card.check.feedback) {
+        if (!ok) why.prepend(h('p',null,'Ton choix · ',card.check.feedback[k]));
+        for (const j of ord) {
+          if (j === k || j === card.check.a) continue;
+          why.append(h('details',null,h('summary',null,'Pourquoi pas « '+card.check.o[j]+' » ?'),
+            h('p',null,card.check.feedback[j])));
+        }
+      }
       why.hidden = false; why.className = 'ex-why ' + (ok ? 'ok' : 'ko');
       if (ok) { sfx('correct'); vibrate(25); if (!p.extra) st.lessonCard(p.id); } else { sfx('wrong'); vibrate([50, 30, 50]); }
       nextBtn.disabled = false; nextBtn.focus();
     } }, h('span', { class: 'ex-letter' }, letters(p.lang)[pos]), h('span', null, o, trOpt(o, p.lang)))));
-    const why = h('p', { class: 'ex-why', hidden: true }, p.extra ? h('b', null, card.check.o[card.check.a] + ' · ') : null, card.check.why);
+    const why = h(card.check.feedback ? 'div' : 'p', { class: 'ex-why', hidden: true }, p.extra ? h('b', null, card.check.o[card.check.a] + ' · ') : null, card.check.why);
     nextBtn.addEventListener('click', () => { if (i < p.lesson.length - 1) { i++; render(); window.scrollTo(0, 0); } else done(); });
     root.replaceChildren(
       playerTop(`${BASE}/p/${p.id}`, (i + 1) / p.lesson.length, null),

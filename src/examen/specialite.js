@@ -1,5 +1,6 @@
 import { h } from '../utils/dom.js';
 import { units } from './data/specialite.js';
+import { predictions } from './data/specialite-pred.js';
 import { simPlayer } from './sim.js';
 
 // Dessins vectoriels intégrés, également disponibles hors connexion.
@@ -23,17 +24,27 @@ function picture(key, width) {
 }
 export function unitLinks(p, base) {
   return units[p.id]?.map(([key,title,,,qs]) => h('a',{class:'ex-lesson-tile ex-unit-link',href:base+'/p/'+p.id+'/lecon/'+key},
-    picture(key,72),h('span',null,h('b',null,title),h('small',null,'Concours de recrutement · '+qs.length+' défis corrigés'))));
+    picture(key,72),h('span',null,h('b',null,title),h('small',null,qs.length+' adaptations · '+predictions[key].length+' questions prédictives'))));
 }
 export function unitLesson(p, key) {
   const unit = units[p.id]?.find(u=>u[0]===key);
   if (!unit) return p;
   const [,title,labels,notes,questions] = unit;
   const steps = labels.map((t,i)=>[t,notes[i]]);
-  return {...p, extra:true, lesson:questions.map(check=>({
+  const lesson = questions.map(check=>({
     t:title, key, check, p:'Complément de spécialité · '+check.year+' · Q'+check.number,
     v:{type:'flow',steps}, fact:{t:'Question adaptée du concours de recrutement des enseignants. Correction pédagogique InfoPlay.',src:'Consulter la source · Concours Maroc ↗'},
-  }))};
+  }));
+  for (const check of predictions[key]) {
+    const source = questions.find(q => q.year+'.'+q.number === check.ref);
+    lesson.push({
+      t:title, key, check:{...check,url:source.url}, p:'Question prédictive · Entraînement non officiel',
+      v:{type:'flow',steps},
+      fact:{t:'Exercice original inspiré du thème du concours de recrutement '+source.year+' · Q'+source.number+'.',
+        src:'Consulter le sujet de référence ↗'},
+    });
+  }
+  return {...p,extra:true,lesson};
 }
 export function unitSimulation(card,color) {
   const steps = card.v.steps.map(([t,c],i)=>({c,s:[
