@@ -27,7 +27,7 @@ for(const [i,ex] of exercises[key].entries()){
 await lab.locator('select').selectOption({index:i+1})
 const submit=async code=>{
 await lab.locator('textarea').fill(code)
-await lab.locator('button').first().click()
+await lab.getByRole('button',{name:'Vérifier ma solution'}).click()
 await lab.locator('.lab-grade').waitFor()
 return lab.locator('.lab-grade').innerText()
 }

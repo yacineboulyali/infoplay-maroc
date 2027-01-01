@@ -1,5 +1,7 @@
 import { h } from '../utils/dom.js';
 import { units } from './data/specialite.js';
+import { unitStatus } from './labs/progress.js';
+import { exercises } from './labs/exercises.js';
 import { predictions } from './data/specialite-pred.js';
 import { simPlayer } from './sim.js';
 
@@ -22,9 +24,10 @@ function picture(key, width) {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><rect width="200" height="140" rx="18" fill="'+color+'"/><circle cx="170" cy="8" r="83" fill="white" opacity=".08"/><g stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"><style>text{font:bold 22px monospace;text-anchor:middle;fill:white;stroke:none}</style>'+shape+'</g></svg>';
   return h('img',{width,alt:'',loading:'lazy',src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
 }
-export function unitLinks(p, base) {
+export function unitLinks(p, base, st) {
   return units[p.id]?.map(([key,title,,,qs]) => h('a',{class:'ex-lesson-tile ex-unit-link',href:base+'/p/'+p.id+'/lecon/'+key},
-    picture(key,72),h('span',null,h('b',null,title),h('small',null,qs.length+' adaptations · '+predictions[key].length+' questions prédictives'))));
+    picture(key,72),h('span',null,h('b',null,title),h('small',null,qs.length+' adaptations · '+predictions[key].length+' questions prédictives'),
+      h('small',null,unitStatus(st,key,exercises[key].length)))));
 }
 export function unitLesson(p, key) {
   const unit = units[p.id]?.find(u=>u[0]===key);

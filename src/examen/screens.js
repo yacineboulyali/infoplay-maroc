@@ -329,7 +329,7 @@ function partPage(st, p) {
         h('span', null, h('b', null, 'أسئلة سريعة · نموذج مشروع المؤسسة المندمج'), h('small', null, PROJECT_QUESTIONS.length + ' أسئلة مع التصحيح')),
         h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '‹')) : null,
       lesson,
-      unitLinks(p, BASE),
+      unitLinks(p, BASE, st),
       !pr.lesson ? h('p', { class: 'ex-tip' }, p.lang === 'ar' ? '💡 ابدأ بالدرس: يهيئك للأسئلة.' : '💡 Commence par la leçon : elle prépare aux questions.') : null),
     h('div', { class: 'ex-main' }, path, predictBlock({ lang: p.lang, forecast: forecastOf(p.id), levels: predLv, predCount: lv.flat().filter(isPred).length, genHref: `${BASE}/p/${p.id}/gen` }))), bottomNav('hub')];
 }
@@ -430,7 +430,7 @@ function globalNotesPage(st, note) {
 // ---------- Lecteur de leçon ----------
 function lessonPlayer(st, p) {
   const T = L[p.lang]; let i = 0;
-  const lab = p.extra ? laboratory(p.lesson[0].key) : null;
+  const lab = p.extra ? laboratory(p.lesson[0].key, st) : null;
   const root = h('div', { class: 'ex-player', style: `--c:${p.color}`, ...langAttrs(p.lang) });
   const render = () => {
     const card = p.lesson[i]; let answered = false;

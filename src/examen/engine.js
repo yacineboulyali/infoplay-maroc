@@ -451,7 +451,7 @@ export function createExamStore(storage, pid = 'invite') {
   // Questions retirées ou renumérotées (banque par axes) : on ne garde à revoir que celles qui existent encore.
   s.review = (s.review || []).filter(id => indexed.has(id));
   const listeners = new Set();
-  const save = () => { try { storage?.setItem(KEY, JSON.stringify(s)); } catch {} };
+  const save = () => { try { if (!storage) return false; storage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } };
   const notify = (kind, title, text, icon = '🔔') => {
     const n = { id: Date.now() + Math.random(), kind, title, text, icon, at: new Date().toISOString() };
     s.notifs.unshift(n); s.notifs = s.notifs.slice(0, 40); s.unread++;

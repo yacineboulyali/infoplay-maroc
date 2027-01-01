@@ -1635,3 +1635,8 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
 .lab-task:not(:empty),.lab-grade { margin:12px 0; padding:12px; border-inline-start:4px solid var(--c); background:color-mix(in srgb,var(--c) 7%,transparent); border-radius:8px; }
 .lab-task:not(:empty) ~ .lab-free-hint,.lab-tools button[hidden] { display:none; }
 .ex-code-lab :is(.lab-task,.lab-grade) pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-block:8px; }
+
+.ex-code-lab .lab-score { font-weight:800; }
+.ex-code-lab .lab-saved { font-size:.78rem; }
+.ex-code-lab .lab-review { padding:6px 10px; background:color-mix(in srgb,var(--c) 7%,transparent); border-radius:10px; margin-block:10px; }
+.ex-code-lab .lab-review pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:12rem; overflow:auto; }
