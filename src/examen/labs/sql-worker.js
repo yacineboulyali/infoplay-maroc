@@ -27,6 +27,32 @@ function explain(sql) {
   else if (/^(UPDATE|DELETE)\b/.test(clean)) add('Lignes ciblées',/\bWHERE\b/.test(clean)?'Contrôle les lignes visées par le filtre.':'Sans filtre, toutes les lignes de la table sont visées.');
   return steps;
 }
+const variant = `
+UPDATE Eleve SET note=12 WHERE id=2;
+INSERT INTO Classe VALUES(4,'Toubkal'),(5,'Zerhoun');
+INSERT INTO Eleve VALUES(6,'Imane',1,3),(7,'Idris',2,10),(8,'Mouna',NULL,0),(9,'Zineb',4,11),(10,'Hiba',4,13);`;
+const view = 'SELECT * FROM Classe ORDER BY id; SELECT * FROM Eleve ORDER BY id;';
+function compare(SQL,query,solution,mutation) {
+  for (const extra of ['',variant]) {
+    const results = [solution,query].map(source=>{
+      const db = new SQL.Database();
+      try {
+        db.run(seed+extra);
+        if (!mutation) db.run('PRAGMA query_only=ON;');
+        // La requête de lecture est limitée avant de matérialiser les résultats.
+        const result = mutation ? (db.run(source),db.exec(view)) :
+          db.exec('SELECT * FROM ('+source.trim().replace(/;$/,'')+'\n) LIMIT 51');
+        return result.map(t=>t.values.map(r=>JSON.stringify(r)).sort()).flat();
+      } finally { db.close(); }
+    });
+    const [expected,actual]=results;
+    const prefix=extra?'Test 2 · données modifiées':'Test 1 · données initiales';
+    if(expected.length!==actual.length) return prefix+' : '+expected.length+' lignes attendues, '+actual.length+' obtenues'+(mutation?' dans les deux tables.':'.');
+    const i=expected.findIndex((row,k)=>row!==actual[k]);
+    if(i!==-1) return prefix+' · Après tri, ligne '+(i+1)+' : attendu '+expected[i]+', obtenu '+actual[i]+'.';
+  }
+  return null;
+}
 self.onmessage = async ({data}) => {
   let db;
   try {
@@ -35,9 +61,13 @@ self.onmessage = async ({data}) => {
     db.run(seed);
     const steps = [];
     let count = 0;
-    for (const stmt of db.iterateStatements(data)) {
+    let query;
+    for (const stmt of db.iterateStatements(data.text)) {
       if (++count > 12) throw Error('Limite de 12 instructions par essai.');
       const sql = stmt.getSQL().trim();
+      query=sql;
+      if (data.solution && (count>1 || !(data.mutation ? /^(UPDATE|DELETE|INSERT)\b/i : /^(SELECT|WITH)\b/i).test(sql)))
+        throw Error(data.mutation?'Écris une seule modification des données.':'Écris une seule requête SELECT ou WITH.');
       const cols = stmt.getColumnNames();
       if (cols.length > 20) throw Error('Sélectionne au maximum 20 colonnes.');
       const rows = [];
@@ -61,7 +91,9 @@ self.onmessage = async ({data}) => {
       steps.push(...explain(sql),{title:sql,text,cols,rows,plan});
     }
     if (!steps.length) throw Error('Écris une instruction SQL.');
-    self.postMessage({steps});
+    const issue=data.solution ? compare(SQL,query,data.solution,data.mutation) : null;
+    if(data.mutation) for (const result of db.exec(view)) steps.push({title:result.columns.length===2?'Classe':'Eleve',text:'Après modification',cols:result.columns,rows:result.values.map(r=>r.map(x=>x??'NULL'))});
+    self.postMessage({steps,issue,summary:'Deux jeux de données validés.'});
   } catch(e) {
     const hint = /FOREIGN KEY/.test(e.message) ? 'Vérifie que la classe référencée existe.' :
       /UNIQUE/.test(e.message) ? 'Cette clé ou ce nom existe déjà.' :

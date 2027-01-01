@@ -1630,3 +1630,8 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
 .lab-scroll th { background:var(--c); color:white; }
 .ex-code-lab ol { padding-inline-start:1.4rem; }
 .ex-code-lab [role=alert] { color:var(--ex-ko-d); }
+
+.ex-code-lab select { display:block; width:100%; padding:10px; border-radius:10px; border:1px solid var(--ex-line); background:var(--ex-card); color:inherit; font:inherit; }
+.lab-task:not(:empty),.lab-grade { margin:12px 0; padding:12px; border-inline-start:4px solid var(--c); background:color-mix(in srgb,var(--c) 7%,transparent); border-radius:8px; }
+.lab-task:not(:empty) ~ .lab-free-hint,.lab-tools button[hidden] { display:none; }
+.ex-code-lab :is(.lab-task,.lab-grade) pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-block:8px; }

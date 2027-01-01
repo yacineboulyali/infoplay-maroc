@@ -41,12 +41,12 @@ function expression(source,read) {
   if (pos !== tokens.length) throw Error('Symbole inattendu : '+tokens[pos]);
   return value;
 }
-export function traceCode(source,mode) {
+export function traceCode(source,mode,output=[]) {
   if (source.length > 3000) throw Error('Limite de 3 000 caractères.');
   const parts = source.replace(/\/\/[^\n]*/g,'').replace(/[;{}]/g,c=>c===';'?'\n':'\n'+c+'\n')
     .split('\n').map(s=>s.trim()).filter(Boolean);
   let pos = 0, serial = 0;
-  const vars = new Map(), steps = [], output = [];
+  const vars = new Map(), steps = [];
   function block(nested=false) {
     const list = [];
     while (pos < parts.length && parts[pos] !== '}') {

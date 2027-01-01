@@ -1,5 +1,6 @@
 import { h } from '../../utils/dom.js';
 import { labs, simulate } from './scenarios.js';
+import { exercises, checkLocal } from './exercises.js';
 
 let loading;
 function loadSql() {
@@ -11,7 +12,7 @@ function loadSql() {
   });
   return loading;
 }
-async function sql(text) {
+async function sql(text,solution,mutation) {
   await loadSql();
   const url=URL.createObjectURL(new Blob([globalThis.infoPlaySqlWorker],{type:'text/javascript'}));
   try {
@@ -21,10 +22,10 @@ async function sql(text) {
         const timer=setTimeout(()=>reject(Error('Délai dépassé. Réduis le volume de la requête.')),4500);
         worker.onmessage=({data})=>{
           clearTimeout(timer);
-          if (data.error) reject(Error(data.error)); else resolve(data.steps);
+          if (data.error) reject(Error(data.error)); else resolve(data);
         };
         worker.onerror=()=>{clearTimeout(timer);reject(Error('Exécution interrompue. Vérifie la requête.'));};
-        worker.postMessage(text);
+        worker.postMessage({text,solution,mutation});
       });
     } finally {worker.terminate();}
   } finally {URL.revokeObjectURL(url);}
@@ -61,6 +62,44 @@ export function laboratory(key) {
   const coding=['algo','c','objects'].includes(key);
   const editor=h('textarea',{rows:Math.max(2,initial.split('\n').length),maxlength:3000,spellcheck:'false',autocapitalize:'off','aria-label':title,value:initial});
   const out=h('div',{class:'lab-out'});
+  const list=exercises[key];
+  const drafts=[initial], passed=new Set();
+  const task=h('div',{class:'lab-task'});
+  const picker=h('select',{'aria-label':'Mode et exercice'},h('option',null,'Exploration libre'),
+    list.map((_,i)=>h('option',null,'Exercice '+(i+1)+' · '+(i===0?'Découverte':i===list.length-1?'Défi':'Pratique'))));
+  const example=button('Autre exemple',()=>reset(other));
+  let index=0;
+  function choose(n) {
+    drafts[index]=editor.value;
+    index=n;
+    picker.selectedIndex=n;
+    const ex=list[n-1];
+    example.hidden=!!ex;
+    run.textContent=ex?'▶ Vérifier ma solution':'▶ Exécuter';
+    task.replaceChildren();
+    if (ex) {
+      task.append(h('b',null,ex.task));
+      if(ex.init) task.append(h('pre',null,'Déjà fourni · '+ex.init(4)),h('small',null,'Les valeurs changent pendant les tests. Écris seulement la suite.'));
+      if(ex.sql) task.append(h('small',null,'Une instruction · deux jeux de données. Respecte l’ordre des colonnes. Les lignes peuvent être dans tout ordre.'));
+      task.append(h('details',null,h('summary',null,'Indice'),h('p',null,ex.hint)));
+    }
+    reset(drafts[n]??'');
+  }
+  picker.onchange=()=>choose(picker.selectedIndex);
+  function feedback(ex,issue,summary) {
+    const box=h('div',{class:'lab-grade',role:'status'},
+      h('strong',null,issue?'À revoir':'Bravo · exercice validé'),
+      h('p',null,issue||summary||ex.why));
+    if (issue) box.append(h('p',null,'Indice · '+ex.hint));
+    else {
+      passed.add(index);
+      picker.options[index].textContent=picker.options[index].textContent.replace(/^(?!✓ )/,'✓ ');
+      box.append(h('small',null,passed.size+' / '+list.length+' exercices validés pendant cette séance'));
+    }
+    box.append(h('details',null,h('summary',null,'Correction expliquée'),h('pre',null,ex.solution),h('p',null,ex.why)));
+    if(!issue && index<list.length) box.append(h('div',{class:'lab-tools'},button('Exercice suivant →',()=>choose(index+1))));
+    return box;
+  }
   let version=0;
   function reset(text) {
     version++;
@@ -71,23 +110,32 @@ export function laboratory(key) {
   editor.oninput=()=>{version++;out.replaceChildren();};
   const run=button('▶ Exécuter',async()=>{
     const ticket=++version;
+    const ex=list[index-1];
+    if(!editor.value.trim()){out.replaceChildren('Écris d’abord ta solution.');return;}
     run.disabled=true;
     out.replaceChildren('Calcul en cours…');
     try {
-      const steps=database?await sql(editor.value):simulate(key,editor.value);
-      if(ticket===version) out.replaceChildren(trace(steps));
+      const input=editor.value;
+      const result=database?await sql(input,ex?.solution,!!ex&&key==='model'):
+        ex?checkLocal(key,ex,input):{steps:simulate(key,input)};
+      if(ticket===version) {
+        out.replaceChildren();
+        if(ex) out.append(feedback(ex,result.issue,result.summary));
+        out.append(trace(result.steps));
+      }
     } catch(e) {
-      if(ticket===version) out.replaceChildren(h('p',{role:'alert'},e.message));
+      if(ticket===version) out.replaceChildren(ex?feedback(ex,e.message):h('p',{role:'alert'},e.message));
     } finally {run.disabled=false;}
   });
   editor.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run.click();}};
   return h('details',{class:'ex-code-lab'},
     h('summary',null,'Simulateur · '+title),
-    h('p',null,hint),
+    picker,task,
     coding?h('small',null,'Sous-ensemble pédagogique, sans compilation. Entiers, + − * / %, comparaisons, if / else et while avec accolades, print(x). Une instruction par ligne ou séparée par ;. Limite de 250 étapes.'):null,
     database?h('details',null,h('summary',null,'Tables de départ · réinitialisées à chaque exécution'),
       table(['Classe.id','nom'],[[1,'Atlas'],[2,'Rif'],[3,'Souss']]),
       table(['Eleve.id','nom','classe_id','note'],[[1,'Aya',1,16],[2,'Ali',1,8],[3,'Amal',2,14],[4,'Yassine',2,'NULL'],[5,'Sara','NULL',10]]),
       h('p',null,'Eleve.classe_id → Classe.id · note entre 0 et 20. Sépare les instructions par ; pour les exécuter ensemble.')):null,
-    editor,h('div',{class:'lab-tools'},run,button('Autre exemple',()=>reset(other)),button('Réinitialiser',()=>reset(initial))),out);
+    h('p',{class:'lab-free-hint'},hint),
+    editor,h('div',{class:'lab-tools'},run,example,button('Réinitialiser',()=>reset(index?'':initial))),out);
 }
