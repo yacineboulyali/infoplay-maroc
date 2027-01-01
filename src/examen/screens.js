@@ -1,6 +1,7 @@
 // Module « Examen professionnel » : interface mobile first, sobre (seules des barres de progression,
 // sans XP, cœurs, combos, séries, rangs ni badges), feedback en feuille glissant du bas. Routes : #/examen/…
 import { h } from '../utils/dom.js';
+import { workshop } from './ateliers.js';
 import { examCardImg, examIcon } from './icon.js';
 import { simPlayer } from './sim.js';
 import { PART_LARGE } from './data/examen-parts-lg.js';
@@ -183,7 +184,7 @@ function hub(st) {
   const quick = h('div', { class: 'ex-quick' },
     h('a', { class: 'ex-qk', href: BASE + '/revision' }, h('span', { 'aria-hidden': 'true' }, examIcon('screen-review', '♻️', { size: 28 })), h('b', null, String(s.review.length)), h('small', null, 'à revoir')),
     h('a', { class: 'ex-qk', href: BASE + '/blanc' }, h('span', { 'aria-hidden': 'true' }, examIcon('screen-blanc', '📜', { size: 28 })), h('b', null, s.blanc[0] ? `${s.blanc[0].score}/20` : '—'), h('small', null, 'examen blanc')));
-  const groups = GROUPS.map((g) => h('section', { class: 'ex-group', ...langAttrs(g.lang) },
+  const renderGroup = (g) => h('section', { class: 'ex-group', ...langAttrs(g.lang) },
     h('header', null, h('span', { class: 'ex-gico', 'aria-hidden': 'true' }, examIcon(`group-${g.id}`, g.icon, { size: 40 })), h('div', null, h('h2', null, g.title), h('p', null, g.sub, trLine(g.sub, g.lang))), trBtn(g.lang)),
     // Grille de grandes cartes : l'illustration domine, puis le nom, l'avancement et le statut du diagnostic.
     g.id === 'S' ? situationsTile(st) : null,
@@ -199,7 +200,21 @@ function hub(st) {
           h('small', null, `${pr.lesson ? '📖 ✓ · ' : ''}${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`),
           progBar(pr.ratio, p.short),
           bandChip(st, p.id))));
-    }), g.id === 'S' ? roueTile() : null)));
+    }), g.id === 'S' ? roueTile() : null),
+    g.id === 'M' ? h('div', {class:'ex-workshops'},
+      h('h3',null,'Ateliers interactifs · Annales et prévisions'),
+      h('small',null,'Simulations et entraînement libre, sans modifier les niveaux. SQL et conception de bases sont proposés en complément.'),
+      PARTS.filter(p => p.group === 'M').map(p => workshop(p.id))) : null);
+  const groups = GROUPS.map((g) => {
+    if (g.id !== 'S') return renderGroup(g);
+    const fold = h('details', { class: 'ex-sit-fold', ...langAttrs(g.lang) },
+      h('summary', null, h('span', { class: 'ex-fold-title' }, g.title),
+        h('span', { class: 'ex-fold-close' }, 'إخفاء القسم')));
+    fold.addEventListener('toggle', () => {
+      if (fold.open && !fold.querySelector('.ex-group')) fold.append(renderGroup(g));
+    });
+    return fold;
+  });
   // Mobile : une seule colonne. Ordinateur et grande tablette : tableau de bord à gauche, parcours à droite.
   // Mobile : une colonne. Ordinateur : bandeau « candidat » + diagnostic en haut, leçons en grille dessous.
   return [topbar(st, { title: 'Examen professionnel' }), h('div', { class: 'ex-body ex-dash' },
@@ -305,6 +320,7 @@ function partPage(st, p) {
         h('div', { class: 'ex-phead-stats' }, trBtn(p.lang), h('span', null, `${pr.count}/${pr.levels} ${ar ? 'مستويات' : 'niveaux'}`), bandChip(st, p.id, true)),
         progBar(pr.ratio, ar ? 'التقدم' : 'Progression de la partie')),
       notesTile,
+      workshop(p.id),
       p.id === 'S2' ? h('a', { class: 'ex-lesson-tile', href: BASE + '/p/S2/quick' },
         h('span', { class: 'ex-lt-ico', 'aria-hidden': 'true' }, '📝'),
         h('span', null, h('b', null, 'أسئلة سريعة · نموذج مشروع المؤسسة المندمج'), h('small', null, PROJECT_QUESTIONS.length + ' أسئلة مع التصحيح')),

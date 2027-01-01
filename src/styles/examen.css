@@ -1580,3 +1580,33 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
 
 /* Les chemins de niveaux doivent rester visibles sans l’animation des schémas. */
 .ex-main > ol.ex-path { opacity: 1; }
+
+.ex-sit-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  padding: .65rem 1rem;
+  border: 1px solid var(--ex-line);
+  border-radius: 14px;
+  background: var(--ex-card);
+  color: var(--ex-ink);
+  font-weight: 700;
+}
+.ex-sit-fold > summary::-webkit-details-marker { display: none; }
+.ex-sit-fold > summary::after { content: "+"; font: bold 1.4rem/1 sans-serif; }
+.ex-sit-fold[open] > summary::after { content: "−"; }
+.ex-sit-fold:not([open]) .ex-fold-close,
+.ex-sit-fold[open] .ex-fold-title { display: none; }
+.ex-sit-fold[open] > summary { margin-bottom: 1rem; }
+
+.ex-workshops,.ex-lab { margin-block: .85rem; }
+.ex-lab { border: 1px solid var(--ex-line); border-radius: 16px; background: var(--ex-card); padding: .85rem; overflow-wrap:anywhere; }
+.ex-lab summary { cursor:pointer; font-weight:750; }
+.ex-lab :is(select,button,input,output,a,small,label) { display:block; width:100%; min-width:0; margin-top:.55rem; }
+.ex-lab select,.ex-lab button { font:inherit; color:inherit; background:var(--ex-card); text-align:start; border:1px solid var(--ex-line); border-radius:10px; padding:.65rem; cursor:pointer; }
+.ex-lab button:hover:not(:disabled),.ex-lab button:focus-visible { outline:2px solid #4385db; }
+.ex-lab button.correct { background:#086451; color:white; opacity:1; }
+.ex-lab-demo { border-radius:12px; background:#112e4c; color:#fff; padding:1rem; margin:1rem 0; }
+.ex-lab-demo output { font: .9rem/1.6 monospace; white-space:pre-wrap; }
+.ex-lab p,.ex-lab strong { display:block; margin-block:.7rem; }
