@@ -1,20 +1,17 @@
-import { QUESTIONS } from '../engine.js';
+import { moduleOf } from './diplome-modules.js';
+import { byId } from '../engine.js';
 import { DIPLOME_EXERCISES } from './exercices-diplome.js';
 import { corrections } from './diplome-corrections.js';
 
-const original = new Map(QUESTIONS.map(q => [q.id, q]));
+export const seriesOf = part => DIPLOME_SERIES.filter(s => s.part === part);
 
 // Les brouillons du lecteur sont indexés par position. Garder le découpage et
 // l'ordre de cette édition fixes, même si la banque historique est réordonnée.
-function question([sourceId, answer, prompt, explanation], pts) {
-  const base = original.get(sourceId);
-  const adapted = answer != null;
-  const binary = base.lang === 'ar' ? ['صحيح', 'خطأ'] : ['Vrai', 'Faux'];
-  const o = adapted ? binary : base.options;
-  const a = adapted ? answer : base.answer;
-  const why = explanation ?? base.just;
+function question([sourceId], pts) {
+  const base = byId('q792:' + sourceId);
+  const { options: o, answer: a, just: why } = base;
   return {
-    sourceId, type: 'qcm', pts, q: prompt ?? base.q, o, a,
+    sourceId, type: 'qcm', pts, q: base.q, o, a,
     why: (base.lang === 'ar' ? 'الجواب المقترح: ' : 'Réponse proposée • ') + o[a] + ' — ' + why,
   };
 }
@@ -33,7 +30,7 @@ function series(module) {
     const weights = rows.map((_, j) => (unit + Number(j < extra)) / 4);
     const label = ar ? 'سلسلة ' : 'Série ';
     return {
-      ...module,
+      ...module, part: moduleOf[key],
       id: 'sit-q792-' + key + '-' + (i + 1),
       title: module.title + ' · ' + label + (i + 1) + '/' + count,
       blocks: [

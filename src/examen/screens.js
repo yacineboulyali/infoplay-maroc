@@ -28,6 +28,7 @@ import {
   positionSet, analyzePosition, shuffleArr, shuffled, bandOf, levelOfScore, MASTERY_BANDS, POSITION_PLAN, exampleFor,
   EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, T2_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
+import { seriesOf } from './data/diplome-series.js';
 import { SITUATIONS_INFO, SITUATIONS_TRAINING, situationById } from './data/situations-info.js';
 import { questionSituation } from './data/question-situations.js';
 import { PROJECT_CONTEXT, PROJECT_QUESTIONS } from './data/project-quick.js';
@@ -273,6 +274,27 @@ function partPage(st, p) {
       h('small', null, ar ? `من مواضيع ${y}: ${from}. مفتوحة مباشرة.` : `Sujets ${y} : ${from}. Accessibles tout de suite.`));
     return [sep, nd];
   }));
+  // Même chemin et mêmes cartes. Les clés de série ne décalent aucun niveau existant.
+  const series = seriesOf(p.id);
+  if (series.length) {
+    const count = series.reduce((sum, s) => sum + s.questions.length, 0);
+    path.append(h('li', { class: 'ex-path-sep' },
+      h('b', null, ar ? 'الترقية بالشهادة' : 'Promotion sur diplôme',
+        h('span', { class: 'ex-sep-n' }, count + (ar ? ' سؤالا' : ' questions')))));
+    series.forEach((s, i) => {
+      const result = st.state.sit[s.id];
+      const draft = st.getSituationDraft(s.id);
+      const status = draft ? (ar ? 'متابعة' : 'Reprendre') : result ? fmtPts(result.best) + '/20' : '';
+      const label = s.questions.length + (ar ? ' سؤالا' : ' questions');
+      const n = last + i;
+      path.append(h('li', { class: n % 2 ? 'r' : 'l', style: '--i:' + i },
+        h('a', { class: 'ex-lnode ' + (result && !draft ? 'done' : 'open'), href: BASE + '/p/' + p.id + '/n/' + s.id },
+          h('span', { class: 'ex-node-c', 'aria-hidden': 'true' }, result && !draft ? '✓' : String(i + 1)),
+          h('span', { class: 'ex-node-t' }, h('b', { class: 'ex-title' }, s.title),
+            h('small', null, [label, status].filter(Boolean).join(' · '))),
+          h('span', { class: 'ex-node-go', 'aria-hidden': 'true' }, ar ? '‹' : '›'))));
+    });
+  }
   // En bas de chaque partie : parcours prédictif (axes probables, questions rédigées) et examens générés.
   const predLv = p0 >= 0 ? lv.slice(p0).map((qs, i) => node(qs, p0 + i)) : [];
   return [topbar(st, { title: p.short, back: BASE }), h('div', { class: 'ex-body ex-split', style: `--c:${p.color}`, ...langAttrs(p.lang) },
@@ -548,9 +570,13 @@ function typeHint(q) {
 }
 
 // ---------- Lecteur de QCM (niveaux et révision) ----------
-function quizPlayer(st, { mode, part, k, sub }) {
+function quizPlayer(st, { mode, part, k, sub, series }) {
   let list; let closeHref;
-  if (mode === 'gen') {
+  const draft = series && (st.getSituationDraft(series.id) || { answers: series.questions.map(() => ({})), upTo: 0 });
+  if (series) {
+    list = series.questions.map(q => byId('q792:' + q.sourceId));
+    closeHref = BASE + '/p/' + part.id;
+  } else if (mode === 'gen') {
     // Examen généré : nouveau tirage à chaque ouverture (partie ou sous-domaine de la spécification).
     list = part ? generatedExam(part.id) : generateFrom('spec:' + sub, specQuestions(sub));
     closeHref = part ? `${BASE}/p/${part.id}` : `${BASE}/spec/${encodeURIComponent(sub)}`;
@@ -573,8 +599,15 @@ function quizPlayer(st, { mode, part, k, sub }) {
   // Questions et propositions dans un ordre aléatoire à chaque tentative. Dans un niveau, les questions pas encore
   // affichées passent d'abord : quitter puis revenir reprend par celles qui manquent.
   const order = () => (mode === 'level' ? st.levelOrder(part.id, k, levelsOf(part.id)[k]) : shuffleArr(list)).map((q) => shuffled(q));
-  list = order();
+  // L'ordre des questions reste celui des brouillons publiés. Seules les options changent.
+  list = series ? list.map(q => shuffled(q)) : order();
   const R = { idx: 0, firstTry: 0, hints: 0, mistakes: 0 };
+  if (series) {
+    R.idx = Math.min(draft.upTo, list.length - 1);
+    const current = draft.answers[R.idx];
+    if ((current.submitted || current.done) && current.choice === series.questions[R.idx].a) R.idx++;
+    R.firstTry = draft.answers.slice(0, R.idx).filter((a, i) => a.choice === series.questions[i].a).length;
+  }
   const seenSituations = new Set();
   const root = h('div', { class: 'ex-player' + (mode === 'review' ? ' review' : '') });
 
@@ -590,11 +623,21 @@ function quizPlayer(st, { mode, part, k, sub }) {
       b.addEventListener('click', () => {
         if (off.has(i) || off.has(-1)) return; selected = i;
         [...opts.children].forEach((c, j) => { c.classList.toggle('sel', j === i); c.setAttribute('aria-checked', String(j === i)); });
+        if (series && !draft.answers[R.idx].submitted) {
+          draft.answers[R.idx].choice = q.order?.[i] ?? i;
+          st.situationDraft(series.id, draft);
+        }
         if (gap) { gap.textContent = o; gap.classList.add('on'); }
         checkBtn.disabled = false;
       });
       return b;
     }));
+    if (series) {
+      const saved = draft.answers[R.idx];
+      const pos = q.order ? q.order.indexOf(saved.choice) : saved.choice;
+      if (saved.submitted) attempt = 2;
+      else if (pos >= 0) opts.children[pos]?.click();
+    }
     const hintBtn = h('button', { type: 'button', class: 'ex-hint-btn' }, '💡 ', T.hint);
     const showHint = () => {
       const hi = hintFor(q);
@@ -686,6 +729,10 @@ function quizPlayer(st, { mode, part, k, sub }) {
     const check = () => {
       if (selected == null) return;
       const ok = selected === q.answer;
+      if (series && attempt === 1) {
+        draft.answers[R.idx].submitted = true;
+        st.situationDraft(series.id, draft);
+      }
       checkBtn.disabled = true;
       if (ok) {
         if (attempt === 1) R.firstTry++;
@@ -728,29 +775,45 @@ function quizPlayer(st, { mode, part, k, sub }) {
     root.querySelector('.ex-q')?.focus({ preventScroll: true });
   };
 
-  const next = () => { R.idx++; if (R.idx >= list.length) end(); else { render(); window.scrollTo(0, 0); } };
+  const next = () => {
+    if (series) {
+      draft.answers[R.idx].done = true;
+      draft.upTo = R.idx + 1;
+      st.situationDraft(series.id, draft);
+    }
+    R.idx++;
+    if (R.idx >= list.length) end();
+    else { render(); window.scrollTo(0, 0); }
+  };
   const end = () => {
     const ratio = R.firstTry / list.length;
+    if (series) {
+      st.situationDone(series.id, scoreSituation(series, draft.answers));
+      st.situationDraft(series.id, null);
+    }
     if (mode === 'level') st.levelDone(part.id, k, { firstTry: R.firstTry, total: list.length, hints: R.hints, mistakes: R.mistakes });
     audio.play(ratio >= 0.7 ? 'complete' : 'success');
     const lv = mode === 'level' ? levelsOf(part.id) : [];
+    const extra = series ? seriesOf(part.id) : [];
+    const following = series && extra[extra.indexOf(series) + 1];
     const pr = mode === 'level' ? st.partProgress(part.id) : null;
     root.replaceChildren(h('section', { class: 'ex-end' },
       h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, mode === 'review' ? examIcon('screen-review', '♻️', { size: 72 }) : examIcon('screen-level-done', '🏁', { size: 72 })),
-      h('h2', { tabindex: '-1' }, mode === 'gen' ? 'Examen généré terminé !' : mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : mode === 'spec' ? `${sub} · série terminée !` : 'Révision terminée !'),
+      h('h2', { tabindex: '-1' }, series ? series.title + ' · ' + fmtPts(st.state.sit[series.id].score) + '/20' : mode === 'gen' ? 'Examen généré terminé !' : mode === 'level' ? `${levelName(part.id, k, false)} terminé !` : mode === 'spec' ? `${sub} · série terminée !` : 'Révision terminée !'),
       h('div', { class: 'ex-end-stats' },
         h('span', null, h('b', null, `${R.firstTry}/${list.length}`), h('small', null, 'réussies du 1er coup')),
         h('span', null, h('b', null, `${Math.round(ratio * 100)} %`), h('small', null, 'taux de réussite'))),
       pr ? h('div', { class: 'ex-end-prog' }, h('small', null, `${part.short} · ${pr.count}/${pr.levels} niveaux terminés`), progBar(pr.ratio, 'Progression de la partie')) : null,
       h('div', { class: 'ex-actions col' },
+        following ? h('a', { class: 'ex-btn ex-primary', href: closeHref + '/n/' + following.id }, following.title + ' →') : null,
         mode === 'level' && k + 1 < lv.length ? h('a', { class: 'ex-btn ex-primary', href: `${BASE}/p/${part.id}/n/${k + 1}` }, `${levelName(part.id, k + 1, false)} →`) : null,
         mode === 'review' && st.state.review.length ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'review' }); root.replaceWith(...[].concat(v)); } }, `Encore ${Math.min(10, st.state.review.length)} questions`) : null,
         mode === 'spec' ? h('button', { type: 'button', class: 'ex-btn ex-primary', onclick: () => { const v = quizPlayer(st, { mode: 'spec', sub }); root.replaceWith(...[].concat(v)); window.scrollTo(0, 0); } }, 'Encore 10 questions') : null,
         mode === 'gen' ? h('button', { type: 'button', class: 'ex-btn ex-pred-btn', onclick: () => { const v = quizPlayer(st, { mode: 'gen', part, sub }); root.replaceWith(...[].concat(v)); window.scrollTo(0, 0); } }, '🎲 Générer un autre examen') : null,
-        h('a', { class: 'ex-btn', href: mode === 'level' ? `${BASE}/p/${part.id}` : mode === 'spec' || mode === 'gen' ? closeHref : BASE }, 'Retour'))));
+        h('a', { class: 'ex-btn', href: mode === 'level' ? `${BASE}/p/${part.id}` : series || mode === 'spec' || mode === 'gen' ? closeHref : BASE }, 'Retour'))));
     root.querySelector('h2')?.focus();
   };
-  render();
+  if (R.idx === list.length) end(); else render();
   return root;
 }
 
@@ -1420,6 +1483,8 @@ export function examenScreen(q, pid) {
     h('div', { class: 'ex-body' }, projectQuickQuestions()), bottomNav('hub')];
   else if (sub[0] === 'notes' && NOTES_GLOBAL[sub[1]]) view = globalNotesPage(st, NOTES_GLOBAL[sub[1]]);
   else if (p && sub[2] === 'n' && /^\d+$/.test(sub[3] || '')) view = quizPlayer(st, { mode: 'level', part: p, k: +sub[3] });
+  else if (p && sub[2] === 'n' && situationById(sub[3])?.part === p.id)
+    view = quizPlayer(st, { mode: 'series', part: p, series: situationById(sub[3]) });
   else if (p && sub[2] === 'gen') view = quizPlayer(st, { mode: 'gen', part: p });
   else if (p) view = partPage(st, p);
   else if (sub[0] === 'spec' && sub[1] === 'blanc') view = specExamScreen(st);
@@ -1429,7 +1494,11 @@ export function examenScreen(q, pid) {
   else if (sub[0] === 'spec') view = specHub(st);
   else if (sub[0] === 'revision') view = quizPlayer(st, { mode: 'review' });
   else if (sub[0] === 'blanc') view = blancScreen(st);
-  else if (sub[0] === 'situations' && situationById(sub[1])) view = situationPage(st, situationById(sub[1]));
+  else if (sub[0] === 'situations' && situationById(sub[1])) {
+    // Compatibilité avec les favoris enregistrés avant le rattachement aux modules.
+    const sit = situationById(sub[1]);
+    view = sit.part ? quizPlayer(st, { mode: 'series', part: partById(sit.part), series: sit }) : situationPage(st, sit);
+  }
   else if (sub[0] === 'situations') view = situationsScreen(st);
   else if (sub[0] === 'diagnostic' || sub[0] === 'positionnement') view = positionScreen(st, sub[1] === 'bilan');
   else if (sub[0] === 'profil') view = profileScreen(st);

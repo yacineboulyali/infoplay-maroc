@@ -1577,3 +1577,6 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
   .top-roue{width:34px;height:34px}.top-roue .rw-ico{width:28px;height:28px}
   header.top .fs-btn{width:36px;height:36px}
 }
+
+/* Les chemins de niveaux doivent rester visibles sans l’animation des schémas. */
+.ex-main > ol.ex-path { opacity: 1; }

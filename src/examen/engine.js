@@ -10,6 +10,8 @@ import { AXES_S } from './data/qcm-axes-s.js';
 import { ANNALES } from './data/annales.js';
 import { ANNALES_COACH } from './data/annales-coach.js';
 import { CONCOURS_2025, CONCOURS_SERIE, CONCOURS_2025_EXTRA, PRIMAIRE_2025, APTITUDE_2025, CONCOURS_2024_OCT, CONCOURS_2024_FEB, CONCOURS_2024_APR, PRIMAIRE_2024, APTITUDE_2024 } from './data/annales-concours.js';
+import { moduleQuestion } from './data/diplome-modules.js';
+import { corrections } from './data/diplome-corrections.js';
 import { PARTS, partById } from './data/parts.js';
 import { SITUATIONS_2025, SITUATIONS_2025_A, SITUATIONS_OPEN } from './data/annales-situations.js';
 import { annalsSituation } from './data/question-situations.js';
@@ -171,7 +173,16 @@ export function levelName(partId, k, ar) {
   let i = k; while (i > 0 && levelYear(partId, i - 1) === y) i--;
   return `${ar ? 'حوليات' : 'Annales'} ${y} · ${k - i + 1}`;
 }
-export const byId = (id) => QUESTIONS.find((x) => x.id === id);
+const indexed = new Map(QUESTIONS.map(q => [q.id, q]));
+// Ne pas ajouter les variantes à QUESTIONS : le tri des niveaux et les blancs
+// doivent garder leur contenu. La révision retrouve la formulation jouée.
+for (const [topic, rows] of Object.entries(corrections)) {
+  for (const row of rows) {
+    const q = moduleQuestion(topic, row, indexed.get(row[0]));
+    indexed.set(q.id, q);
+  }
+}
+export const byId = id => indexed.get(id);
 
 // ---------- Parcours prédictif : prévision par axe et examens générés ----------
 // Construit sur les annales de la partie (examens d'aptitude 2021-2025, concours 2024-2025) : chaque question est
@@ -229,7 +240,7 @@ const conceptCache = new Map();
 // Situations professionnelles (groupe S) : chaque question porte sa propre justification tirée des sujets et des
 // éléments de réponse officiels ; l'exemple et la référence génériques de la notion n'y ajouteraient qu'un hors-sujet.
 // La banque par axes (série 4) suit la même règle : sa référence est l'axe de la question d'origine.
-const ownOnly = (q) => partById(q.part)?.group === 'S' || q.set === AXES_SET || q.set === PRED_SET;
+const ownOnly = (q) => q.id.startsWith('q792:') || partById(q.part)?.group === 'S' || q.set === AXES_SET || q.set === PRED_SET;
 // Leur référence est le sujet lui-même : « امتحان الكفاءة المهنية 2025 · الثانوي التأهيلي · Q24 ».
 const examRef = (q) => {
   if (q.pred) return q.lang === 'ar' ? `مسار تنبؤي · مبني على حوليات ${PRED_FROM} · ${q.ctx}` : `Parcours prédictif · construit sur les annales ${PRED_FROM} · ${q.ctx}`;
@@ -438,7 +449,7 @@ export function createExamStore(storage, pid = 'invite') {
   let s;
   try { s = { ...freshState(), ...JSON.parse(storage?.getItem(KEY) || 'null') }; } catch { s = freshState(); }
   // Questions retirées ou renumérotées (banque par axes) : on ne garde à revoir que celles qui existent encore.
-  s.review = (s.review || []).filter((id) => QUESTIONS.some((x) => x.id === id));
+  s.review = (s.review || []).filter(id => indexed.has(id));
   const listeners = new Set();
   const save = () => { try { storage?.setItem(KEY, JSON.stringify(s)); } catch {} };
   const notify = (kind, title, text, icon = '🔔') => {

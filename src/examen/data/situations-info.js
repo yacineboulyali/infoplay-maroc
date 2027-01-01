@@ -150,7 +150,7 @@ export const SITUATIONS_INFO = [
 ];
 
 // Le tirage des examens blancs reste limité aux situations historiques.
-export const SITUATIONS_TRAINING = [...SITUATIONS_INFO, ...DIPLOME_EXERCISES, ...DIPLOME_SERIES];
-export const situationById = (id) => SITUATIONS_TRAINING.find((s) => s.id === id);
+export const SITUATIONS_TRAINING = [...SITUATIONS_INFO, ...DIPLOME_EXERCISES];
+export const situationById = (id) => SITUATIONS_TRAINING.find((s) => s.id === id) || DIPLOME_SERIES.find(s => s.id === id);
 /** Points d'une situation (20 attendus) : somme des points des questions. */
 export const situationPoints = (s) => s.questions.reduce((t, q) => t + q.pts, 0);
