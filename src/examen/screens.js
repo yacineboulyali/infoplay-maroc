@@ -2,6 +2,7 @@
 // sans XP, cœurs, combos, séries, rangs ni badges), feedback en feuille glissant du bas. Routes : #/examen/…
 import { h } from '../utils/dom.js';
 import { workshop } from './ateliers.js';
+import { unitLinks, unitLesson, unitSimulation } from './specialite.js';
 import { examCardImg, examIcon } from './icon.js';
 import { simPlayer } from './sim.js';
 import { PART_LARGE } from './data/examen-parts-lg.js';
@@ -11,6 +12,7 @@ import { SIMS } from './data/sims/index.js';
 // Sans simulation, la carte garde son illustration seule. Une carte sans illustration propre reprend la grande
 // illustration de sa partie (512 px), pour que chaque leçon s'ouvre sur une image.
 function lessonSim(p, i, card) {
+  if (p.extra) return unitSimulation(card, p.color);
   const own = examIcon(examCardImg(p, i), null, { size: 512, scene: true });
   const big = PART_LARGE[`part-${p.id}`];
   const img = own && typeof own !== 'string' ? own
@@ -326,6 +328,7 @@ function partPage(st, p) {
         h('span', null, h('b', null, 'أسئلة سريعة · نموذج مشروع المؤسسة المندمج'), h('small', null, PROJECT_QUESTIONS.length + ' أسئلة مع التصحيح')),
         h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '‹')) : null,
       lesson,
+      unitLinks(p, BASE),
       !pr.lesson ? h('p', { class: 'ex-tip' }, p.lang === 'ar' ? '💡 ابدأ بالدرس: يهيئك للأسئلة.' : '💡 Commence par la leçon : elle prépare aux questions.') : null),
     h('div', { class: 'ex-main' }, path, predictBlock({ lang: p.lang, forecast: forecastOf(p.id), levels: predLv, predCount: lv.flat().filter(isPred).length, genHref: `${BASE}/p/${p.id}/gen` }))), bottomNav('hub')];
 }
@@ -439,10 +442,10 @@ function lessonPlayer(st, p) {
       choices.children[ansPos].classList.add('ok');
       [...choices.children].forEach((c) => c.setAttribute('aria-disabled', 'true'));
       why.hidden = false; why.className = 'ex-why ' + (ok ? 'ok' : 'ko');
-      if (ok) { sfx('correct'); vibrate(25); st.lessonCard(p.id); } else { sfx('wrong'); vibrate([50, 30, 50]); }
+      if (ok) { sfx('correct'); vibrate(25); if (!p.extra) st.lessonCard(p.id); } else { sfx('wrong'); vibrate([50, 30, 50]); }
       nextBtn.disabled = false; nextBtn.focus();
     } }, h('span', { class: 'ex-letter' }, letters(p.lang)[pos]), h('span', null, o, trOpt(o, p.lang)))));
-    const why = h('p', { class: 'ex-why', hidden: true }, card.check.why);
+    const why = h('p', { class: 'ex-why', hidden: true }, p.extra ? h('b', null, card.check.o[card.check.a] + ' · ') : null, card.check.why);
     nextBtn.addEventListener('click', () => { if (i < p.lesson.length - 1) { i++; render(); window.scrollTo(0, 0); } else done(); });
     root.replaceChildren(
       playerTop(`${BASE}/p/${p.id}`, (i + 1) / p.lesson.length, null),
@@ -453,13 +456,14 @@ function lessonPlayer(st, p) {
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
         keysBox(card.keys, p.lang),
         visual(card.v, { color: p.color, lang: p.lang, cardId: examCardImg(p, i) || null }),
-        exampleBox(LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe'),
-        h('aside', { class: 'ex-fact' }, h('span', { 'aria-hidden': 'true' }, '📚'), h('div', null, h('p', null, card.fact.t, trLine(card.fact.t, p.lang)), h('small', null, card.fact.src))),
+        !p.extra ? exampleBox(LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe') : null,
+        h('aside', { class: 'ex-fact' }, h('span', { 'aria-hidden': 'true' }, '📚'), h('div', null, h('p', null, card.fact.t, trLine(card.fact.t, p.lang)), h('small', null, p.extra ? h('a', {href:card.check.url,target:'_blank',rel:'noopener'},card.fact.src) : card.fact.src))),
         h('section', { class: 'ex-check' }, h('h3', null, p.lang === 'ar' ? '⚡ تحدٍّ سريع' : '⚡ Mini-défi'), h('p', null, card.check.q, qPill(card.check.q, ord.map((k) => card.check.o[k]), p.lang)), choices, why)),
       h('footer', { class: 'ex-foot' }, nextBtn));
     root.querySelector('h2')?.focus({ preventScroll: true });
   };
   const done = () => {
+    if (p.extra) { location.hash = BASE + '/p/' + p.id; return; }
     st.lessonDone(p.id); audio.play('complete');
     root.replaceChildren(h('section', { class: 'ex-end' },
       h('div', { class: 'ex-end-badge', 'aria-hidden': 'true' }, examIcon('screen-lesson-done', '📖', { size: 72 })),
@@ -1493,7 +1497,7 @@ export function examenScreen(q, pid) {
   const sub = q.slice(1);
   let view;
   const p = sub[0] === 'p' ? partById(sub[1]) : null;
-  if (p && sub[2] === 'lecon') view = lessonPlayer(st, p);
+  if (p && sub[2] === 'lecon') view = lessonPlayer(st, unitLesson(p, sub[3]));
   else if (p && sub[2] === 'notes') view = notesPage(st, p);
   else if (p?.id === 'S2' && sub[2] === 'quick') view = [topbar(st, { title: 'أسئلة سريعة', back: BASE + '/p/S2' }),
     h('div', { class: 'ex-body' }, projectQuickQuestions()), bottomNav('hub')];
