@@ -1,3 +1,5 @@
+import { DIPLOME_EXERCISES } from './exercices-diplome.js';
+
 // Situations professionnelles longues du test 1 (« دراسة وضعية أو وضعيات مهنية », note 115x26 du 27/11/2026 :
 // 3 h, coefficient 1, note éliminatoire < 5/20), vécues par un professeur d'informatique du secondaire qualifiant.
 // Chaque situation décrit le cadre (القسم), l'équipement (العتاد), les élèves (المتعلمون) et le problème (المشكل),
@@ -146,6 +148,8 @@ export const SITUATIONS_INFO = [
     ] },
 ];
 
-export const situationById = (id) => SITUATIONS_INFO.find((s) => s.id === id);
+// Le tirage des examens blancs reste limité aux situations historiques.
+export const SITUATIONS_TRAINING = [...SITUATIONS_INFO, ...DIPLOME_EXERCISES];
+export const situationById = (id) => SITUATIONS_TRAINING.find((s) => s.id === id);
 /** Points d'une situation (20 attendus) : somme des points des questions. */
 export const situationPoints = (s) => s.questions.reduce((t, q) => t + q.pts, 0);

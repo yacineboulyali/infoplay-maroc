@@ -28,7 +28,7 @@ import {
   positionSet, analyzePosition, shuffleArr, shuffled, bandOf, levelOfScore, MASTERY_BANDS, POSITION_PLAN, exampleFor,
   EXAM_2026, isEliminated, T1_SIZE, T2_PLAN, T2_SIZE, t1Weight, test1QcmSet, test2Set, scoreQcm, scoreSituation,
 } from './engine.js';
-import { SITUATIONS_INFO, situationById } from './data/situations-info.js';
+import { SITUATIONS_INFO, SITUATIONS_TRAINING, situationById } from './data/situations-info.js';
 import { questionSituation } from './data/question-situations.js';
 import { PROJECT_CONTEXT, PROJECT_QUESTIONS } from './data/project-quick.js';
 import { SPEC, SPEC_SOURCE, SPEC_PLAN, SPEC_SIZE, subById, domainById, specOf, specQuestions, specExamSet, specCoverage, ficheOf, conceptsOf } from './spec.js';
@@ -217,11 +217,11 @@ function roueTile() {
 }
 // Accès aux situations longues du test 1 (rédaction + auto-évaluation), en tête du groupe S.
 function situationsTile(st) {
-  const done = SITUATIONS_INFO.filter((x) => st.state.sit[x.id]).length;
+  const done = SITUATIONS_TRAINING.filter((x) => st.state.sit[x.id]).length;
   return h('a', { class: 'ex-sit-tile', href: BASE + '/situations', ...langAttrs('ar') },
     h('span', { class: 'ex-sit-tile-i', 'aria-hidden': 'true' }, '📝'),
     h('span', null, h('b', null, 'وضعيات مهنية طويلة في المعلوميات · تحرير وتقويم ذاتي'),
-      h('small', null, `القسم، العتاد، المتعلمون، المشكل · أسئلة متدرجة مع عناصر الإجابة وشبكة التصحيح · ${done}/${SITUATIONS_INFO.length} منجزة`)),
+      h('small', null, `القسم، العتاد، المتعلمون، المشكل · أسئلة متدرجة مع عناصر الإجابة وشبكة التصحيح · ${done}/${SITUATIONS_TRAINING.length} منجزة`)),
     h('span', { class: 'ex-chev', 'aria-hidden': 'true' }, '‹'));
 }
 // Fiches transversales : références de la réforme (couleur rouge brun du parcours prédictif).
@@ -911,7 +911,7 @@ function blancScreen(st) {
 const SIT_ICON = { class: '🏫', equip: '🖥️', learners: '👥', problem: '⚠️' };
 const AR_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ'];
 function situationContext(sit) {
-  return h('section', { class: 'ex-card ex-sit-ctx', ...langAttrs('ar') },
+  return h('section', { class: 'ex-card ex-sit-ctx', ...langAttrs(sit.lang || 'ar') },
     h('div', { class: 'ex-sit-blocks' }, sit.blocks.map((b) => h('div', { class: 'ex-sit-block ex-sit-' + b.k },
       h('h3', null, h('span', { 'aria-hidden': 'true' }, SIT_ICON[b.k] || '•'), ' ', b.t), h('p', null, b.p)))),
     sit.doc ? h('figure', { class: 'ex-sit-doc' }, h('figcaption', null, '📄 ', sit.doc.t),
@@ -933,7 +933,7 @@ function situationPlayer(st, sit, { exam = false, onDone = null, onBack = null }
   const save = () => { if (!over) st.situationDraft(key, draft); };
   let saveT = 0; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
   save();
-  const root = h('div', { class: 'ex-sit', ...langAttrs('ar') });
+  const root = h('div', { class: 'ex-sit', ...langAttrs(sit.lang || 'ar') });
   const qWrap = h('ol', { class: 'ex-sit-qs' });
   const blocks = [];
   const qPts = (q, a) => (q.type === 'qcm' ? (a.choice === q.a ? q.pts : 0) : q.grid.reduce((t, [, p], k) => t + (a.checked?.includes(k) ? p : 0), 0));
@@ -956,7 +956,7 @@ function situationPlayer(st, sit, { exam = false, onDone = null, onBack = null }
       if (show) body.push(h('div', { class: 'ex-sit-fb ' + (a.choice === q.a ? 'ok' : 'ko') }, h('b', null, a.choice === q.a ? '✓ جواب صحيح' : a.choice == null ? '— لم تُجب' : `✗ الجواب الصحيح: ${AR_LETTERS[q.a]}`), h('p', null, q.why)));
       if (!exam && !show) actions.push(h('button', { type: 'button', class: 'ex-btn ex-primary', disabled: a.choice == null, onclick: () => { a.done = true; save(); rerender(i); nextQ(i); } }, 'تحقق'));
     } else {
-      const ta = h('textarea', { class: 'ex-sit-ta', rows: '6', dir: 'rtl', lang: 'ar', placeholder: 'حرّر جوابك هنا…', 'aria-label': `جواب السؤال ${i + 1}`, readonly: exam && show ? true : null, oninput: (e) => { a.text = e.target.value; saveSoon(); } });
+      const ta = h('textarea', { class: 'ex-sit-ta', rows: '6', ...langAttrs(sit.lang || 'ar'), placeholder: sit.lang === 'fr' ? 'Rédigez votre réponse…' : 'حرّر جوابك هنا…', 'aria-label': `جواب السؤال ${i + 1}`, readonly: exam && show ? true : null, oninput: (e) => { a.text = e.target.value; saveSoon(); } });
       ta.value = a.text || '';
       body.push(ta);
       if (show) {
@@ -1040,7 +1040,7 @@ function situationPlayer(st, sit, { exam = false, onDone = null, onBack = null }
 
 function situationsScreen(st) {
   const s = st.state; const T = EXAM_2026.tests.t1;
-  const cards = SITUATIONS_INFO.map((x) => {
+  const cards = SITUATIONS_TRAINING.map((x) => {
     const r = s.sit[x.id]; const inProgress = !!st.getSituationDraft(x.id);
     return h('li', null, h('a', { class: 'ex-sit-card', href: `${BASE}/situations/${x.id}`, style: `--c:${x.color}`, ...langAttrs('ar') },
       h('span', { class: 'ex-sit-card-theme' }, x.theme),
