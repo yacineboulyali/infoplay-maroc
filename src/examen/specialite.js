@@ -4,6 +4,8 @@ import { unitStatus } from './labs/progress.js';
 import { exercises } from './labs/exercises.js';
 import { predictions } from './data/specialite-pred.js';
 import { simPlayer } from './sim.js';
+import { traces } from './data/tech-traces.js';
+import { methods } from './data/tech-methods.js';
 
 // Dessins vectoriels intégrés, également disponibles hors connexion.
 const art = {
@@ -32,27 +34,51 @@ export function unitLinks(p, base, st) {
 export function unitLesson(p, key) {
   const unit = units[p.id]?.find(u=>u[0]===key);
   if (!unit) return p;
-  const [,title,labels,notes,questions] = unit;
-  const steps = labels.map((t,i)=>[t,notes[i]]);
+  const [,title,,,questions] = unit;
   const lesson = questions.map(check=>({
     t:title, key, check, p:'Complément de spécialité · '+check.year+' · Q'+check.number,
-    v:{type:'flow',steps}, fact:{t:'Question adaptée du concours de recrutement des enseignants. Correction pédagogique InfoPlay.',src:'Consulter la source · Concours Maroc ↗'},
+    fact:{t:'Question adaptée du concours de recrutement des enseignants. Correction pédagogique InfoPlay.',src:'Consulter la source · Concours Maroc ↗'},
   }));
   for (const check of predictions[key]) {
     const source = questions.find(q => q.year+'.'+q.number === check.ref);
     lesson.push({
       t:title, key, check:{...check,url:source.url}, p:'Question prédictive · Entraînement non officiel',
-      v:{type:'flow',steps},
       fact:{t:'Exercice original inspiré du thème du concours de recrutement '+source.year+' · Q'+source.number+'.',
         src:'Consulter le sujet de référence ↗'},
     });
   }
+  for (const [i,card] of lesson.entries()) {
+    const {check}=card;
+    const [trace,example]=check.trace?[check.trace,check.example]:traces[key][i-questions.length];
+    const [topic,...values]=trace.split('|');
+    const [intro,...actions]=methods[key];
+    card.t=title+' · '+topic;
+    card.p+=' — '+intro;
+    card.example='Cache la dernière étape et essaie de la retrouver. '+values.join(' → ')+'.';
+    card.keys=[example,actions[2]];
+    card.v={type:'flow',steps:values.map((v,j)=>[v,actions[j]+' '+(j===2?example:'')])};
+  }
   return {...p,extra:true,lesson};
 }
+export function correctionSimulation(q,color) {
+  if(!q.diagram) return null;
+  const {key,trace}=q.diagram;
+  const [t,...values]=trace.split('|');
+  const steps=values.map((v,i)=>[v,i===2?q.example:methods[key][i+1]]);
+  const panel=h('details',{class:'ex-tech-review'},h('summary',null,'Rejouer l’exemple · '+t));
+  panel.addEventListener('toggle',()=>{
+    if(panel.open && panel.children.length===1) panel.append(unitSimulation({key,t,v:{steps}},color));
+  });
+  return panel;
+}
 export function unitSimulation(card,color) {
-  const steps = card.v.steps.map(([t,c],i)=>({c,s:[
-    ...(i ? [{k:'arrow',x1:50,y1:30*i-2,x2:50,y2:30*i+8}] : []),
-    {k:'box',x:50,y:19+i*30,w:58,t,d:0},
+  const points=card.v.steps;
+  const steps=points.map(([t,c],i)=>({c,s:[
+    ...(i ? [{k:'arrow',x1:58,y1:30*i-2,x2:58,y2:30*i+8}] : []),
+    {k:'chip',x:14,y:19+i*30,t:String(i+1),d:0,c:'#155e75'},
+    {k:'box',x:58,y:19+i*30,w:65,t,d:120,in:'left',c:i===2?'#08735e':color},
   ]}));
-  return simPlayer({steps},{color,lang:'fr',title:card.t,cover:{node:picture(card.key,320),c:''}});
+  const cover=h('div',{class:'ex-tech-scene',style:'--scene:'+color},picture(card.key,110),
+    h('div',null,points.map(([t],i)=>h('b',{style:'--step:'+i},t))));
+  return simPlayer({steps},{color,lang:'fr',title:card.t,cover:{node:cover,c:card.t}});
 }

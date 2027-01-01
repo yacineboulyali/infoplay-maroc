@@ -1,5 +1,6 @@
 import { units } from './specialite.js';
 import { checks } from './tech-checks.js';
+import { enrichCard } from './tech-errors.js';
 
 // Une situation concrète, sa trace en trois temps et un transfert en classe.
 const topics = {
@@ -79,8 +80,8 @@ export function technicalCards(part) {
     const steps=[a,b,c];
     const [q,good,bad,other,why]=checks[key][i];
     const check={q,o:[good,bad,other],a:0,why};
-    return {t,p,example,key,technical:true,keys:[a[1],b[1]],v:{type:'flow',steps},
+    return enrichCard({t,p,example,key,technical:true,keys:[a[1],b[1]],v:{type:'flow',steps},
       fact:{t:c[1],src:'InfoPlay · Complément de spécialité · '+title},
-      check};
+      check},key,i);
   }));
 }

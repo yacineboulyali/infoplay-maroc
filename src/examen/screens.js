@@ -2,9 +2,10 @@
 // sans XP, cœurs, combos, séries, rangs ni badges), feedback en feuille glissant du bas. Routes : #/examen/…
 import { h } from '../utils/dom.js';
 import { workshop } from './ateliers.js';
-import { unitLinks, unitLesson, unitSimulation } from './specialite.js';
+import { unitLinks, unitLesson, unitSimulation, correctionSimulation } from './specialite.js';
 import { laboratory } from './labs/player.js';
 import { technicalCards } from './data/tech-lessons.js';
+import { enrichCard } from './data/tech-errors.js';
 import { technicalSeries } from './data/tech-series.js';
 import { workshops, sets } from './data/ateliers.js';
 import { examCardImg, examIcon } from './icon.js';
@@ -479,7 +480,7 @@ function lessonPlayer(st, p) {
       btn.classList.add(ok ? 'ok' : 'ko');
       choices.children[ansPos].classList.add('ok');
       [...choices.children].forEach((c) => c.setAttribute('aria-disabled', 'true'));
-      if (card.technical && !ok) why.prepend(h('b',null,'Réponse attendue · '+card.check.o[card.check.a]+' · '));
+      if (!p.extra && card.check.feedback && !ok) why.prepend(h('b',null,'Réponse attendue · '+card.check.o[card.check.a]+' · '));
       if (card.check.feedback) {
         if (!ok) why.prepend(h('p',null,'Ton choix · ',card.check.feedback[k]));
         for (const j of ord) {
@@ -504,7 +505,7 @@ function lessonPlayer(st, p) {
         h('p', { class: 'ex-lead' }, card.p, trLine(card.p, p.lang)),
         keysBox(card.keys, p.lang),
         visual(card.v, { color: p.color, lang: p.lang, cardId: examCardImg(p, i) || null }),
-        !p.extra ? exampleBox(card.example || LESSON_EXAMPLES[p.id]?.[i], p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe') : null,
+        exampleBox(card.example || (!p.extra && LESSON_EXAMPLES[p.id]?.[i]), p.lang, p.lang === 'ar' ? '🧪 مثال من القسم' : '🧪 Exemple en classe'),
         h('aside', { class: 'ex-fact' }, h('span', { 'aria-hidden': 'true' }, '📚'), h('div', null, h('p', null, card.fact.t, trLine(card.fact.t, p.lang)), h('small', null, p.extra ? h('a', {href:card.check.url,target:'_blank',rel:'noopener'},card.fact.src) : card.fact.src))),
         h('section', { class: 'ex-check' }, h('h3', null, p.lang === 'ar' ? '⚡ تحدٍّ سريع' : '⚡ Mini-défi'), h('p', null, card.check.q, qPill(card.check.q, ord.map((k) => card.check.o[k]), p.lang)), choices, why)),
       h('footer', { class: 'ex-foot' }, nextBtn));
@@ -768,6 +769,7 @@ function quizPlayer(st, { mode, part, k, sub, series }) {
         fb.key ? keysBox([fb.key], q.lang) : null,
         // Feedback sans traduction arabe (ni bloc, ni exemple).
         exampleBox(fb.ex, q.lang, null, ''),
+        fb.ok || fb.reveal ? correctionSimulation(q,p.color) : null,
         fb.src ? h('p', { class: 'ex-src' }, '📚 ', fb.src) : null,
         hintLink,
         h('div', { class: 'ex-actions' }, ...btns)), { tone, lang: q.lang, label: fb.title });
@@ -1547,7 +1549,7 @@ export function examenScreen(q, pid) {
   const sub = q.slice(1);
   let view;
   let p = sub[0] === 'p' ? partById(sub[1]) : null;
-  if(p?.group==='M') p={...p,title:p.id+' · '+workshops[p.id][0],lesson:[...p.lesson,...technicalCards(p.id)]};
+  if(p?.group==='M') p={...p,title:p.id+' · '+workshops[p.id][0],lesson:[...p.lesson.map((card,i)=>enrichCard(card,p.id,i)),...technicalCards(p.id)]};
   if (p && sub[2] === 'lecon') view = lessonPlayer(st, unitLesson(p, sub[3]));
   else if (p && sub[2] === 'notes') view = notesPage(st, p);
   else if (p?.id === 'S2' && sub[2] === 'quick') view = [topbar(st, { title: 'أسئلة سريعة', back: BASE + '/p/S2' }),

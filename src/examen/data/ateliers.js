@@ -1,4 +1,6 @@
 import { distance } from './addie-2020.js';
+import { addieErrors } from './tech-errors.js';
+import { feedbackFor, proposalErrors } from './atelier-feedback.js';
 import { QUESTIONS, byId, isAnnales } from '../engine.js';
 import { corrections } from './diplome-corrections.js';
 
@@ -51,8 +53,8 @@ export function sets(id) {
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(item);
   };
-  if (id === 'M4') for (const [ctx,q,options,answer,just] of distance)
-    add('2020 · ADDIE', {ctx,q,options,answer,just});
+  if (id === 'M4') distance.forEach(([ctx,q,options,answer,just],i)=>
+    add('2020 · ADDIE', {ctx,q,options,answer,just,fbw:feedbackFor(options,answer,just,addieErrors[i])}));
   // Les suffixes aN correspondent aux identifiants historiques immuables des annales.
   for (const item of QUESTIONS.filter(x => isAnnales(x) && x.year >= 2020 &&
     (x.part === id || (x.part.startsWith('D') && related.includes(Number(x.id.split('-a')[1])))))
@@ -60,6 +62,6 @@ export function sets(id) {
   for (const key of topics) for (const [source] of corrections[key])
     add(labels[key], byId('q792:' + source));
   proposals[id].forEach(([q,options,answer,just],i) =>
-    add('Questions prédictives', {q,options,answer,just,ctx:i < 4 ? axes[i] : 'Approfondissement'}));
+    add('Questions prédictives', {q,options,answer,just,fbw:feedbackFor(options,answer,just,proposalErrors[id][i]),ctx:i < 4 ? axes[i] : 'Approfondissement'}));
   return [...groups];
 }

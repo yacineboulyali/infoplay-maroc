@@ -1640,3 +1640,23 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
 .ex-code-lab .lab-saved { font-size:.78rem; }
 .ex-code-lab .lab-review { padding:6px 10px; background:color-mix(in srgb,var(--c) 7%,transparent); border-radius:10px; margin-block:10px; }
 .ex-code-lab .lab-review pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:12rem; overflow:auto; }
+
+.ex-tech-scene {
+  position:absolute; inset:0; display:grid; grid-template-columns:38% 1fr; align-items:center;
+  padding:5%; gap:5%; background:linear-gradient(130deg,#10223e,var(--scene)); color:white;
+}
+.ex-tech-scene>div {display:grid; justify-items:stretch; gap:1em; min-width:0}
+.ex-tech-scene b {
+  position:relative; text-align:center; background:#fff; color:#152943; border-radius:.7em;
+  font:700 .91em/1.25 monospace; padding:.65em .25em; overflow-wrap:anywhere;
+  animation:ex-trace-in .42s ease-out both; animation-delay:calc(var(--step)*.32s)
+}
+.ex-tech-scene b+b:before {content:"↓"; position:absolute; left:50%; bottom:100%; color:#fff; line-height:1.1em}
+.ex-tech-scene b:last-child {background:#b8f4dd}
+.ex-tech-scene img {filter:drop-shadow(0 6px 9px #0003)}
+.ex-why details summary {cursor:pointer; padding-block:.45rem; font-weight:700}
+@keyframes ex-trace-in {from {opacity:0;transform:translateY(-8px)} to {opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.ex-tech-scene b{animation:none}}
+.ex-tech-review summary {cursor:pointer;font-weight:800;padding-block:10px}
+.ex-tech-review .ex-sim {max-width:440px;margin-inline:auto}
+.ex-sim-stage:has(.ex-tech-scene) {aspect-ratio:16/10}

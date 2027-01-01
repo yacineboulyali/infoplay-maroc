@@ -64,8 +64,9 @@ export function workshop(id) {
         buttons.forEach((b,j)=>{ b.disabled=true; if (j===item.answer) b.classList.add('correct'); });
         const ok = i === item.answer;
         if (ok) score++; else errors.push(item);
+        const reason=item.coach?.w?.[i]||item.fbw?.[i];
         feedback.replaceChildren(h('strong',null,ok ? 'Exact !' : 'Réponse attendue · ' + item.options[item.answer]),
-          h('p',null,item.just),h('button',{onclick:()=>{index++;render();}},index+1===list.length?'Voir le bilan':'Question suivante'));
+          h('p',null,!ok && reason && reason!==item.just ? reason+' '+item.just : item.just),h('button',{onclick:()=>{index++;render();}},index+1===list.length?'Voir le bilan':'Question suivante'));
         feedback.lastChild.focus({preventScroll:true});
       }},opt));
       stage.replaceChildren(h('small',null,(index+1)+'/'+list.length+' · '+(item.exam || item.ctx || name)),

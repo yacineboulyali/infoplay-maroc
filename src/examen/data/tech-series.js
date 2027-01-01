@@ -2,6 +2,8 @@ import { units } from './specialite.js';
 import { predictions } from './specialite-pred.js';
 import { distance } from './addie-2020.js';
 import { prompts } from './tech-hints.js';
+import { traces } from './tech-traces.js';
+import { addieErrors } from './tech-errors.js';
 
 const guides = {
   bits:['Repère la base, la position ou le nombre de bits par pixel.','Un octet contient huit bits. En base b, le rang k pèse b à la puissance k.'],
@@ -21,13 +23,17 @@ function build(part,key,id,check,src,extra={}) {
   const [hint,rule]=guides[key];
   const item={part,id:'tech-'+id,technical:true,lang:'fr',type:'qcm',num:techBank.length+1,
     q:check.q,options:check.o,answer:check.a,just:check.why,src,
-    coach:{h:[hint,prompts[id]||rule],k:rule,w:check.feedback||check.o.map((_,i)=>i===check.a?null:prompts[id]||hint)},...extra};
+    example:check.example,diagram:check.trace?{key,trace:check.trace}:null,
+    coach:{h:[hint,prompts[id]||check.example||rule],k:rule,w:check.feedback||check.o.map((_,i)=>i===check.a?null:prompts[id]||hint)},...extra};
   techBank.push(item);
   return item;
 }
 for(const [part,chapters] of Object.entries(units)) {
   for(const [key,title,,,qs] of chapters) {
-    predictions[key].forEach((q,i)=>build(part,key,key+'-flash-'+i,q,'InfoPlay · '+title+' · Entraînement prédictif',{topic:key}));
+    predictions[key].forEach((q,i)=>{
+      const [trace,example]=traces[key][i];
+      build(part,key,key+'-flash-'+i,{...q,trace,example},'InfoPlay · '+title+' · Entraînement prédictif',{topic:key});
+    });
     for(const q of qs.filter(q=>q.year<=2025)){
       const exam=q.year+' · Q'+q.number+' · '+title+' · adaptation';
       build(part,key,q.year+'-'+q.number,q,'Concours de recrutement · '+exam,{exam,year:q.year,contest:true,url:q.url});
@@ -37,7 +43,8 @@ for(const [part,chapters] of Object.entries(units)) {
 distance.forEach(([ctx,q,o,a,why],i)=>{
   const item=build('M4','web','addie-'+i,{q,o,a,why},'Exercice inspiré du sujet 2020 · ADDIE',{exam:'2020 · notion de '+ctx,year:2020,url:'https://mesconcours.ma/concours/enseignement/2020-1446/'});
   item.coach.h=['Identifie la phase ADDIE demandée : '+ctx+'.','Distingue les besoins, les objectifs, les supports, le déploiement et les résultats.'];
-  item.coach.w=o.map(()=>item.coach.h[0]);
+  let j=0;
+  item.coach.w=o.map((_,n)=>n===a?null:addieErrors[i][j++]);
   item.coach.k='ADDIE · Analyse, conception, développement, mise en œuvre, évaluation.';
 });
 

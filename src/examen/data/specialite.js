@@ -1,7 +1,8 @@
 // Adaptations originales. Le numéro renvoie au sujet de recrutement, pas à l'examen professionnel.
+import { detailedCheck } from './tech-guides.js';
 const refs = ['2020','2021-657','2022-658','2023-968','2024-970','2025-972','2026-1596'];
 function question(year, number, q, o, a, why) {
-  return { year, number, q, o, a, why, url:'https://mesconcours.ma/concours/enseignement/' + refs[year-2020] + '/' };
+  return detailedCheck({ year, number, q, o, a, why, url:'https://mesconcours.ma/concours/enseignement/' + refs[year-2020] + '/' });
 }
 export const units = {
   M1: [

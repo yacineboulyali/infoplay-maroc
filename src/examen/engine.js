@@ -14,6 +14,7 @@ import { moduleQuestion } from './data/diplome-modules.js';
 import { corrections } from './data/diplome-corrections.js';
 import { PARTS, partById } from './data/parts.js';
 import { techBank } from './data/tech-series.js';
+import { revised } from './data/tech-errors.js';
 import { SITUATIONS_2025, SITUATIONS_2025_A, SITUATIONS_OPEN } from './data/annales-situations.js';
 import { annalsSituation } from './data/question-situations.js';
 import { PRED_2026 } from './data/annales-pred-2026.js';
@@ -175,12 +176,18 @@ export function levelName(partId, k, ar) {
   return `${ar ? 'حوليات' : 'Annales'} ${y} · ${k - i + 1}`;
 }
 const indexed = new Map(QUESTIONS.map(q => [q.id, q]));
+for (const [id,feedback] of Object.entries(revised)) indexed.get(id).fbw=feedback;
 for (const q of techBank) indexed.set(q.id,q);
 // Ne pas ajouter les variantes à QUESTIONS : le tri des niveaux et les blancs
 // doivent garder leur contenu. La révision retrouve la formulation jouée.
 for (const [topic, rows] of Object.entries(corrections)) {
   for (const row of rows) {
-    const q = moduleQuestion(topic, row, indexed.get(row[0]));
+    const base = indexed.get(row[0]);
+    const q = moduleQuestion(topic, row, base);
+    if(q.part.startsWith('M')) {
+      q.coach.w=q.options.map((_,i)=>i===q.answer?null:
+        q.type==='vf'?q.just:base.coach?.w?.[i]||base.fbw?.[i]);
+    }
     indexed.set(q.id, q);
   }
 }
@@ -252,7 +259,7 @@ const examRef = (q) => {
   return `امتحان الكفاءة المهنية ${y} · الثانوي التأهيلي · ${/^notion de/.test(w) ? `مستوحى من ${n} وعناصر الإجابة الرسمية` : n}`;
 };
 const srcOf = (q, c) => q.src || (ownOnly(q) ? examRef(q) : c.src);
-export const exampleFor = (q) => (q.technical || ownOnly(q) ? '' : (q.lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[conceptFor(q).id] || '');
+export const exampleFor = (q) => q.example || (q.technical || ownOnly(q) ? '' : (q.lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[conceptFor(q).id] || '');
 export const exampleOf = (id, lang) => (lang === 'ar' ? EXAMPLES_AR : EXAMPLES_FR)[id] || '';
 
 export function conceptFor(q) {
@@ -399,7 +406,7 @@ export function wrongFeedback(q, chosen, attempt = 1) {
   const L = q.type === 'vf' ? '' : letters(q.lang)[q.answer] + '. ';
   body.unshift(`${t.reveal} : ${L}${q.options[q.answer]}`);
   if (isNone(q, q.answer)) body.push(t.none);
-  if (q.just) body.push(q.just);
+  if (q.just && q.just!==msg) body.push(q.just);
   if (!ownFb(q)) body.push(c.why);
   const fb = { ok: false, reveal: true, title: pick(t.wrong, q.num), body, ex: exampleFor(q), src: srcOf(q, c), key: q.coach?.k || '' };
   if (q.lang === 'fr') {
